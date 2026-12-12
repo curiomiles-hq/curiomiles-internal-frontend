@@ -82,6 +82,16 @@ const SERVICE_MODULES: ServiceModule[] = [
     permission: PERMISSIONS.CRM_READ,
   },
   {
+    key: 'spd',
+    name: 'Sales Performance Dashboard',
+    description: 'Sales conversion, booking revenue, destination contribution, and lead management.',
+    icon: BarChart3,
+    tone: 'blue',
+    status: 'live',
+    to: '/spd',
+    permission: PERMISSIONS.CRM_READ,
+  },
+  {
     key: 'cms',
     name: 'CMS',
     description: 'Website pages, content, media, SEO, and publishing.',
