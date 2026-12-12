@@ -34,6 +34,7 @@ import type {
   PermissionCatalogItem,
   Region,
   RoleListParams,
+  SalesPerformance,
   UpdateCityInput,
   UpdateDepartmentInput,
   UpdateDesignationInput,
@@ -402,6 +403,10 @@ export async function addLeadBooking(
 export async function listCrmAssignees(): Promise<CrmAssignee[]> {
   const response = await apiRequest<DataEnvelope<CrmAssignee[]>>('/internal/crm/assignees')
   return response.data
+}
+
+export async function getSalesPerformance(): Promise<SalesPerformance> {
+  return getData<SalesPerformance>('/internal/crm/sales-performance')
 }
 
 export function listOpportunities(params: {

@@ -10,6 +10,7 @@ single-page app that talks to the Curiomiles backend at `/api/v1`.
 | Overview              | `/`               | Authenticated session                            |
 | Destination catalogue | `/destinations`   | Authenticated session; cities/reference APIs       |
 | CRM                   | `/crm`            | `internal.crm.read` (create opportunity: `.manage`) |
+| Sales Performance     | `/spd`            | `internal.crm.read` (manage actions: `.manage`)  |
 | Internal users        | `/access/users`   | `internal.users.read`                            |
 | Departments           | `/access/departments` | `internal.departments.read`                  |
 | Designations          | `/access/designations` | `internal.designations.read`                |
@@ -33,9 +34,9 @@ The destinations page has two views:
   subregion are derived from the selected country.
 
 The overview also shows the full internal-platform roadmap: Destination
-Management System, CRM, and Team & Access are live, with CMS, bookings,
-itineraries, suppliers, finance, analytics, marketing, support, and integrations
-marked as planned.
+Management System, CRM, Sales Performance Dashboard, and Team & Access are live,
+with CMS, bookings, itineraries, suppliers, finance, analytics, marketing,
+support, and integrations marked as planned.
 
 ### CRM
 
@@ -66,10 +67,28 @@ Opening a lead enters the lead workspace:
 - Age uses the convention **Fresh 0–24h → Warm 1–3 days → Aging 3–7 days →
   Stale 7–14 days → Cold 14+ days**.
 
-Seed demo leads and opportunities from the backend repository:
+### Sales Performance Dashboard (SPD)
+
+The **SPD** navigation item below CRM opens `/spd`, a team sales view with:
+
+- KPI cards for total leads, **won conversion rate**, total bookings, and total
+  booking revenue.
+- **Performance of Sales** — bookings, revenue, assigned leads, and win rate per
+  salesperson, with the signed-in user highlighted.
+- **Destination contribution** — booking volume and revenue grouped by
+  destination.
+- **Lead management** — defaults to the signed-in user's assigned leads and can
+  switch to **All Leads**. Users can search and filter by status, change lead
+  status, toggle the hot flag, add trip or service bookings from a modal, open
+  the opportunity flow, or open the full lead workspace. Manage-only actions
+  require `internal.crm.manage`.
+
+Seed demo leads, opportunities, assignments, won leads, and bookings from the
+backend repository:
 
 ```bash
 npm run seed:crm-sample
+npm run seed:spd-sample
 ```
 
 The navigation sidebar stays as an icon-only rail by default, expands fully on
