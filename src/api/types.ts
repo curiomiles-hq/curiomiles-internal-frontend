@@ -187,6 +187,70 @@ export interface CityListParams extends PageParams {
   q?: string
 }
 
+export interface LeadInfo {
+  name: string
+  phoneNumber: string
+  destination: string
+  email: string
+  autoLeadCreationTime: string
+}
+
+export interface LeadSource {
+  leadSourceUrl: string
+  leadSourcePosition: string
+}
+
+export interface LeadUtmSource {
+  utmSource: string
+  utmMedium: string
+  utmCampaign: string
+  utmTerm: string
+  utmId: string
+  ad: string
+  adId: string
+  adName: string
+  campaignId: string
+  campaignName: string
+  campaignType: string
+}
+
+export interface FreshLead {
+  id: string
+  leadInfo: LeadInfo
+  leadSource: LeadSource
+  leadUtmSource: LeadUtmSource
+  status: 'fresh'
+  createdAt: string
+  updatedAt: string
+}
+
+export type OpportunityStage = 'new' | 'qualified' | 'proposal' | 'won' | 'lost'
+
+export interface Opportunity {
+  id: string
+  name: string
+  contactName: string
+  email: string
+  phoneNumber: string
+  destination: string
+  estimatedValue: number | null
+  stage: OpportunityStage
+  notes: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CreateOpportunityInput {
+  name: string
+  contactName?: string
+  email?: string
+  phoneNumber?: string
+  destination?: string
+  estimatedValue?: number | null
+  stage?: OpportunityStage
+  notes?: string
+}
+
 export interface CreateCityInput {
   name: string
   country: string

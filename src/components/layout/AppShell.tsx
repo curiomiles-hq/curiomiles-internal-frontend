@@ -2,6 +2,7 @@ import {
   BadgeCheck,
   BriefcaseBusiness,
   Building2,
+  Handshake,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -39,6 +40,7 @@ const NAV_SECTIONS: NavSection[] = [
     items: [
       { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
       { to: '/destinations', label: 'Destination Management System', icon: MapPin },
+      { to: '/crm', label: 'CRM', icon: Handshake, permission: PERMISSIONS.CRM_READ },
     ],
   },
   {
@@ -86,6 +88,7 @@ const NAV_SECTIONS: NavSection[] = [
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Overview',
   '/destinations': 'Destination Management System',
+  '/crm': 'CRM',
   '/access/users': 'Internal users',
   '/access/departments': 'Departments',
   '/access/designations': 'Designations',

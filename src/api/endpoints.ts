@@ -10,17 +10,20 @@ import type {
   CreateDepartmentInput,
   CreateDesignationInput,
   CreateGroupInput,
+  CreateOpportunityInput,
   CreateRoleInput,
   CreateUserInput,
   Department,
   DepartmentListParams,
   Designation,
   DesignationListParams,
+  FreshLead,
   GroupListParams,
   InternalGroup,
   InternalRole,
   InternalUser,
   InternalUserDetail,
+  Opportunity,
   Paginated,
   PermissionCatalogItem,
   Region,
@@ -315,6 +318,36 @@ export async function deactivateInternalGroup(id: string): Promise<void> {
 
 export async function listAllGroups(): Promise<InternalGroup[]> {
   return collectAll((page) => listInternalGroups({ page, limit: 100 }))
+}
+
+// CRM ----------------------------------------------------------------------
+
+export function listFreshLeads(params: {
+  page?: number
+  limit?: number
+}): Promise<Paginated<FreshLead>> {
+  return apiRequest('/internal/crm/leads', {
+    query: { page: params.page, limit: params.limit },
+  })
+}
+
+export function listOpportunities(params: {
+  page?: number
+  limit?: number
+}): Promise<Paginated<Opportunity>> {
+  return apiRequest('/internal/crm/opportunities', {
+    query: { page: params.page, limit: params.limit },
+  })
+}
+
+export async function createOpportunity(
+  input: CreateOpportunityInput,
+): Promise<Opportunity> {
+  const response = await apiRequest<DataEnvelope<Opportunity>>(
+    '/internal/crm/opportunities',
+    { method: 'POST', body: input },
+  )
+  return response.data
 }
 
 // Reference data -----------------------------------------------------------

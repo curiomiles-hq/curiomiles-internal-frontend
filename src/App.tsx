@@ -34,6 +34,9 @@ const RolesPage = lazy(() =>
 const GroupsPage = lazy(() =>
   import('./pages/GroupsPage').then((module) => ({ default: module.GroupsPage })),
 )
+const CrmPage = lazy(() =>
+  import('./pages/CrmPage').then((module) => ({ default: module.CrmPage })),
+)
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -64,6 +67,14 @@ export default function App() {
                   <Route element={<AppShell />}>
                     <Route index element={<DashboardPage />} />
                     <Route path="destinations" element={<DestinationsPage />} />
+                    <Route
+                      path="crm"
+                      element={
+                        <RequirePermission permission={PERMISSIONS.CRM_READ}>
+                          <CrmPage />
+                        </RequirePermission>
+                      }
+                    />
                     <Route
                       path="access/users"
                       element={

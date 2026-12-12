@@ -9,6 +9,7 @@ single-page app that talks to the Curiomiles backend at `/api/v1`.
 | --------------------- | ----------------- | ------------------------------------------------ |
 | Overview              | `/`               | Authenticated session                            |
 | Destination catalogue | `/destinations`   | Authenticated session; cities/reference APIs       |
+| CRM                   | `/crm`            | `internal.crm.read` (create opportunity: `.manage`) |
 | Internal users        | `/access/users`   | `internal.users.read`                            |
 | Departments           | `/access/departments` | `internal.departments.read`                  |
 | Designations          | `/access/designations` | `internal.designations.read`                |
@@ -32,9 +33,25 @@ The destinations page has two views:
   subregion are derived from the selected country.
 
 The overview also shows the full internal-platform roadmap: Destination
-Management System and Team & Access are live, with CRM, CMS, bookings,
+Management System, CRM, and Team & Access are live, with CMS, bookings,
 itineraries, suppliers, finance, analytics, marketing, support, and integrations
 marked as planned.
+
+### CRM
+
+The CRM screen has two tabs:
+
+- **Fresh Leads** — every lead received by `POST /api/v1/crm/leads`, showing its
+  UUID, contact details, source, and complete UTM/ad attribution.
+- **Create Opportunity** — creates a pipeline opportunity with contact,
+  destination, estimated value, stage, and notes, alongside recent
+  opportunities. This tab is shown only to users with `internal.crm.manage`.
+
+Seed demo leads and opportunities from the backend repository:
+
+```bash
+npm run seed:crm-sample
+```
 
 The navigation sidebar stays as an icon-only rail by default, expands fully on
 hover or keyboard focus, and collapses back to the rail when the pointer leaves.
@@ -177,6 +194,7 @@ src/
   api/          fetch client, DTOs, typed endpoint functions
   auth/         auth context, route guards, permission constants
   components/   layout, destination map, shared access pages, and UI kit
+  pages/        overview, destination, CRM, and access-management routes
   pages/        lazy-loaded route pages
   hooks/        small reusable hooks
   types/        shared TypeScript types

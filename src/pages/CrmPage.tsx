@@ -1,0 +1,559 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query'
+import {
+  BriefcaseBusiness,
+  Clock,
+  Globe2,
+  Mail,
+  Megaphone,
+  Phone,
+  Plus,
+  RefreshCw,
+  Target,
+  TrendingUp,
+  UsersRound,
+} from 'lucide-react'
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { z } from 'zod'
+
+import { errorMessage } from '../api/client'
+import { createOpportunity, listFreshLeads, listOpportunities } from '../api/endpoints'
+import type {
+  CreateOpportunityInput,
+  FreshLead,
+  LeadUtmSource,
+  Opportunity,
+  OpportunityStage,
+  Paginated,
+} from '../api/types'
+import { useAuth } from '../auth/AuthContext'
+import { PERMISSIONS } from '../auth/permissions'
+import { Badge } from '../components/ui/Badge'
+import { Button } from '../components/ui/Button'
+import { EmptyState } from '../components/ui/EmptyState'
+import { Field } from '../components/ui/Field'
+import { PageHeader } from '../components/ui/PageHeader'
+import { Pagination } from '../components/ui/Pagination'
+import { Spinner } from '../components/ui/Spinner'
+import { useToast } from '../components/ui/Toast'
+import { formatDateTime } from '../utils/format'
+
+type CrmTab = 'fresh' | 'opportunity'
+type BadgeTone = 'success' | 'warning' | 'danger' | 'neutral' | 'info' | 'accent'
+
+const STAGE_LABELS: Record<OpportunityStage, string> = {
+  new: 'New',
+  qualified: 'Qualified',
+  proposal: 'Proposal',
+  won: 'Won',
+  lost: 'Lost',
+}
+
+const STAGE_TONES: Record<OpportunityStage, BadgeTone> = {
+  new: 'neutral',
+  qualified: 'info',
+  proposal: 'warning',
+  won: 'success',
+  lost: 'danger',
+}
+
+const UTM_FIELDS: Array<{ key: keyof LeadUtmSource; label: string }> = [
+  { key: 'utmSource', label: 'UTM source' },
+  { key: 'utmMedium', label: 'UTM medium' },
+  { key: 'utmCampaign', label: 'UTM campaign' },
+  { key: 'utmTerm', label: 'UTM term' },
+  { key: 'utmId', label: 'UTM id' },
+  { key: 'ad', label: 'Ad' },
+  { key: 'adId', label: 'Ad id' },
+  { key: 'adName', label: 'Ad name' },
+  { key: 'campaignId', label: 'Campaign id' },
+  { key: 'campaignName', label: 'Campaign name' },
+  { key: 'campaignType', label: 'Campaign type' },
+]
+
+const opportunitySchema = z.object({
+  name: z.string().trim().min(2, 'Opportunity name must be at least 2 characters.').max(150),
+  contactName: z.string().trim().max(150).optional(),
+  email: z
+    .string()
+    .trim()
+    .max(254)
+    .refine(
+      (value) => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value),
+      'Enter a valid email address.',
+    )
+    .optional(),
+  phoneNumber: z.string().trim().max(40).optional(),
+  destination: z.string().trim().max(200).optional(),
+  estimatedValue: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === '' || (Number.isFinite(Number(value)) && Number(value) >= 0),
+      'Enter a valid non-negative value.',
+    )
+    .optional(),
+  stage: z.enum(['new', 'qualified', 'proposal', 'won', 'lost']),
+  notes: z.string().trim().max(5_000).optional(),
+})
+
+type OpportunityFormValues = z.infer<typeof opportunitySchema>
+
+export function CrmPage() {
+  const { can } = useAuth()
+  const { pushToast } = useToast()
+  const queryClient = useQueryClient()
+  const canManage = can(PERMISSIONS.CRM_MANAGE)
+  const [tab, setTab] = useState<CrmTab>('fresh')
+  const [leadPage, setLeadPage] = useState(1)
+  const [opportunityPage, setOpportunityPage] = useState(1)
+
+  const leadsQuery = useQuery({
+    queryKey: ['crm', 'leads', leadPage],
+    queryFn: () => listFreshLeads({ page: leadPage, limit: 20 }),
+    placeholderData: keepPreviousData,
+  })
+
+  const opportunitiesQuery = useQuery({
+    queryKey: ['crm', 'opportunities', opportunityPage],
+    queryFn: () => listOpportunities({ page: opportunityPage, limit: 5 }),
+    placeholderData: keepPreviousData,
+    enabled: tab === 'opportunity',
+  })
+
+  return (
+    <div className="page-stack">
+      <PageHeader
+        eyebrow="CRM"
+        title="Customer Relationship Management"
+        description="Capture incoming leads from every channel and turn the strongest into opportunities."
+      />
+
+      <div className="crm-toolbar">
+        <div className="view-switch" aria-label="CRM view">
+          <button
+            type="button"
+            className={`view-switch-btn${tab === 'fresh' ? ' is-active' : ''}`}
+            aria-pressed={tab === 'fresh'}
+            onClick={() => setTab('fresh')}
+          >
+            Fresh Leads
+            {leadsQuery.data ? (
+              <span className="crm-tab-count">{leadsQuery.data.meta.total}</span>
+            ) : null}
+          </button>
+          {canManage ? (
+            <button
+              type="button"
+              className={`view-switch-btn${tab === 'opportunity' ? ' is-active' : ''}`}
+              aria-pressed={tab === 'opportunity'}
+              onClick={() => setTab('opportunity')}
+            >
+              Create Opportunity
+            </button>
+          ) : null}
+        </div>
+        <p className="crm-intake-hint">
+          Lead intake <code>POST /api/v1/crm/leads</code>
+        </p>
+      </div>
+
+      {tab === 'fresh' ? (
+        <FreshLeadsView
+          query={leadsQuery}
+          page={leadPage}
+          onPageChange={setLeadPage}
+        />
+      ) : (
+        <OpportunityView
+          query={opportunitiesQuery}
+          page={opportunityPage}
+          onPageChange={setOpportunityPage}
+          onCreate={async (input) => {
+            const created = await createOpportunity(input)
+            pushToast(`Opportunity “${created.name}” created.`)
+            setTab('opportunity')
+            setOpportunityPage(1)
+            void queryClient.invalidateQueries({ queryKey: ['crm', 'opportunities'] })
+            void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+            return created
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+function FreshLeadsView({
+  query,
+  page,
+  onPageChange,
+}: {
+  query: UseQueryResult<Paginated<FreshLead>>
+  page: number
+  onPageChange: (page: number) => void
+}) {
+  return (
+    <section className="panel crm-panel">
+      <div className="crm-section-header">
+        <div>
+          <h2>Fresh Leads</h2>
+          <p>Every incoming lead, with its source and full UTM attribution.</p>
+        </div>
+        <div className="crm-section-actions">
+          {query.isFetching ? <Spinner size="sm" label="Refreshing leads" /> : null}
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<RefreshCw size={14} />}
+            onClick={() => void query.refetch()}
+          >
+            Refresh
+          </Button>
+        </div>
+      </div>
+
+      {query.isError ? <div className="form-alert">{errorMessage(query.error)}</div> : null}
+
+      {query.isLoading ? (
+        <div className="panel-loading">
+          <Spinner />
+        </div>
+      ) : query.data?.data.length ? (
+        <>
+          <div className="crm-lead-grid">
+            {query.data.data.map((lead) => (
+              <FreshLeadCard lead={lead} key={lead.id} />
+            ))}
+          </div>
+          <Pagination
+            meta={{ ...query.data.meta, page }}
+            onPageChange={onPageChange}
+          />
+        </>
+      ) : (
+        <EmptyState
+          icon={<UsersRound size={22} />}
+          title="No fresh leads yet"
+          description="Leads posted to the public intake API will appear here automatically."
+        />
+      )}
+    </section>
+  )
+}
+
+function FreshLeadCard({ lead }: { lead: FreshLead }) {
+  const initials = lead.leadInfo.name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('')
+  const sourceUrl = isHttpUrl(lead.leadSource.leadSourceUrl)
+    ? lead.leadSource.leadSourceUrl
+    : null
+
+  return (
+    <article className="crm-lead-card">
+      <div className="crm-lead-head">
+        <span className="crm-lead-avatar">{initials || 'L'}</span>
+        <div className="crm-lead-title">
+          <strong>{lead.leadInfo.name}</strong>
+          <span>{lead.leadInfo.destination || 'Destination not provided'}</span>
+        </div>
+        <Badge tone="accent">Fresh</Badge>
+      </div>
+
+      <div className="crm-lead-contact">
+        <span>
+          <Phone size={13} />
+          {lead.leadInfo.phoneNumber || '—'}
+        </span>
+        <span>
+          <Mail size={13} />
+          {lead.leadInfo.email || '—'}
+        </span>
+        <span>
+          <Clock size={13} />
+          {formatDateTime(lead.leadInfo.autoLeadCreationTime)}
+        </span>
+      </div>
+
+      <section className="crm-card-section">
+        <span className="crm-card-label">
+          <Globe2 size={12} />
+          Lead source
+        </span>
+        <div className="crm-source-row">
+          {sourceUrl ? (
+            <a href={sourceUrl} target="_blank" rel="noreferrer">
+              {lead.leadSource.leadSourceUrl}
+            </a>
+          ) : (
+            <span className="crm-muted-value">
+              {lead.leadSource.leadSourceUrl || 'No source URL'}
+            </span>
+          )}
+          <Badge tone="neutral">
+            {lead.leadSource.leadSourcePosition || 'Position not provided'}
+          </Badge>
+        </div>
+      </section>
+
+      <section className="crm-card-section">
+        <span className="crm-card-label">
+          <Megaphone size={12} />
+          UTM & attribution
+        </span>
+        <dl className="crm-utm-grid">
+          {UTM_FIELDS.map((field) => (
+            <div className="crm-utm-item" key={field.key}>
+              <dt>{field.label}</dt>
+              <dd>{lead.leadUtmSource[field.key] || '—'}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <footer className="crm-lead-footer">
+        <span>UUID</span>
+        <code>{lead.id}</code>
+      </footer>
+    </article>
+  )
+}
+
+function OpportunityView({
+  query,
+  page,
+  onPageChange,
+  onCreate,
+}: {
+  query: UseQueryResult<Paginated<Opportunity>>
+  page: number
+  onPageChange: (page: number) => void
+  onCreate: (input: CreateOpportunityInput) => Promise<Opportunity>
+}) {
+  const opportunityData = query.data
+  const opportunities = opportunityData?.data ?? []
+
+  return (
+    <div className="crm-opportunity-layout">
+      <section className="panel">
+        <div className="crm-section-header">
+          <div>
+            <h2>Create Opportunity</h2>
+            <p>Turn a qualified conversation into a tracked sales opportunity.</p>
+          </div>
+          <span className="panel-icon">
+            <Target size={18} />
+          </span>
+        </div>
+        <OpportunityForm onCreate={onCreate} />
+      </section>
+
+      <section className="panel">
+        <div className="crm-section-header">
+          <div>
+            <h2>Recent Opportunities</h2>
+            <p>The newest opportunities in the pipeline.</p>
+          </div>
+          <span className="panel-icon">
+            <TrendingUp size={18} />
+          </span>
+        </div>
+
+        {query.isError ? <div className="form-alert">{errorMessage(query.error)}</div> : null}
+        {query.isLoading ? (
+          <div className="panel-loading">
+            <Spinner />
+          </div>
+        ) : opportunityData && opportunities.length ? (
+          <>
+            <div className="crm-opportunity-list">
+              {opportunities.map((opportunity) => (
+                <article className="crm-opportunity-item" key={opportunity.id}>
+                  <span className="crm-opportunity-icon">
+                    <BriefcaseBusiness size={15} />
+                  </span>
+                  <div className="crm-opportunity-copy">
+                    <strong>{opportunity.name}</strong>
+                    <span>
+                      {opportunity.contactName || 'No contact'}
+                      {opportunity.destination ? ` · ${opportunity.destination}` : ''}
+                    </span>
+                    <small>{formatDateTime(opportunity.createdAt)}</small>
+                  </div>
+                  <div className="crm-opportunity-meta">
+                    <Badge tone={STAGE_TONES[opportunity.stage]}>
+                      {STAGE_LABELS[opportunity.stage]}
+                    </Badge>
+                    <strong>{formatValue(opportunity.estimatedValue)}</strong>
+                  </div>
+                </article>
+              ))}
+            </div>
+            <Pagination meta={{ ...opportunityData.meta, page }} onPageChange={onPageChange} />
+          </>
+        ) : (
+          <EmptyState
+            icon={<TrendingUp size={22} />}
+            title="No opportunities yet"
+            description="Create the first opportunity to start the pipeline."
+          />
+        )}
+      </section>
+    </div>
+  )
+}
+
+function OpportunityForm({
+  onCreate,
+}: {
+  onCreate: (input: CreateOpportunityInput) => Promise<Opportunity>
+}) {
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<OpportunityFormValues>({
+    resolver: zodResolver(opportunitySchema),
+    defaultValues: {
+      name: '',
+      contactName: '',
+      email: '',
+      phoneNumber: '',
+      destination: '',
+      estimatedValue: '',
+      stage: 'new',
+      notes: '',
+    },
+  })
+
+  const mutation = useMutation({
+    mutationFn: (values: OpportunityFormValues) =>
+      onCreate({
+        name: values.name,
+        contactName: values.contactName,
+        email: values.email,
+        phoneNumber: values.phoneNumber,
+        destination: values.destination,
+        estimatedValue:
+          values.estimatedValue && values.estimatedValue !== ''
+            ? Number(values.estimatedValue)
+            : null,
+        stage: values.stage,
+        notes: values.notes,
+      }),
+    onSuccess: () => reset(),
+  })
+
+  return (
+    <form
+      className="form-stack"
+      onSubmit={handleSubmit((values) => mutation.mutate(values))}
+    >
+      {mutation.isError ? (
+        <div className="form-alert">{errorMessage(mutation.error)}</div>
+      ) : null}
+
+      <div className="form-grid two-columns">
+        <Field
+          label="Opportunity name"
+          htmlFor="opportunity-name"
+          error={errors.name?.message}
+          required
+        >
+          <input id="opportunity-name" className="input" {...register('name')} />
+        </Field>
+        <Field label="Contact name" htmlFor="opportunity-contact">
+          <input id="opportunity-contact" className="input" {...register('contactName')} />
+        </Field>
+      </div>
+
+      <div className="form-grid two-columns">
+        <Field label="Email" htmlFor="opportunity-email" error={errors.email?.message}>
+          <input
+            id="opportunity-email"
+            className="input"
+            type="email"
+            {...register('email')}
+          />
+        </Field>
+        <Field label="Phone" htmlFor="opportunity-phone">
+          <input id="opportunity-phone" className="input" {...register('phoneNumber')} />
+        </Field>
+      </div>
+
+      <div className="form-grid two-columns">
+        <Field label="Destination" htmlFor="opportunity-destination">
+          <input
+            id="opportunity-destination"
+            className="input"
+            {...register('destination')}
+          />
+        </Field>
+        <Field
+          label="Estimated value"
+          htmlFor="opportunity-value"
+          error={errors.estimatedValue?.message}
+        >
+          <input
+            id="opportunity-value"
+            className="input"
+            inputMode="decimal"
+            {...register('estimatedValue')}
+          />
+        </Field>
+      </div>
+
+      <Field label="Stage" htmlFor="opportunity-stage">
+        <select id="opportunity-stage" className="select" {...register('stage')}>
+          {Object.entries(STAGE_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </Field>
+
+      <Field label="Notes" htmlFor="opportunity-notes">
+        <textarea
+          id="opportunity-notes"
+          className="textarea"
+          rows={3}
+          {...register('notes')}
+        />
+      </Field>
+
+      <div className="crm-form-actions">
+        <Button
+          type="submit"
+          variant="primary"
+          icon={<Plus size={15} />}
+          loading={mutation.isPending}
+        >
+          Create opportunity
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+function isHttpUrl(value: string): boolean {
+  return /^https?:\/\//i.test(value)
+}
+
+function formatValue(value: number | null): string {
+  if (value === null) {
+    return '—'
+  }
+  return new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(value)
+}
