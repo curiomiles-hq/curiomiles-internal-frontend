@@ -9,6 +9,7 @@ single-page app that talks to the Curiomiles backend at `/api/v1`.
 | --------------------- | ----------------- | ------------------------------------------------ |
 | Overview              | `/`               | Authenticated session                            |
 | Destination catalogue | `/destinations`   | Authenticated session; cities/reference APIs       |
+| CRM                   | `/crm`            | `internal.crm.read` (create opportunity: `.manage`) |
 | Internal users        | `/access/users`   | `internal.users.read`                            |
 | Departments           | `/access/departments` | `internal.departments.read`                  |
 | Designations          | `/access/designations` | `internal.designations.read`                |
@@ -32,9 +33,44 @@ The destinations page has two views:
   subregion are derived from the selected country.
 
 The overview also shows the full internal-platform roadmap: Destination
-Management System and Team & Access are live, with CRM, CMS, bookings,
+Management System, CRM, and Team & Access are live, with CMS, bookings,
 itineraries, suppliers, finance, analytics, marketing, support, and integrations
 marked as planned.
+
+### CRM
+
+The CRM screen has two tabs:
+
+- **Fresh Leads** — every lead received by `POST /api/v1/crm/leads`, showing its
+  UUID, contact details, source, and complete UTM/ad attribution. A filter bar
+  searches all lead, source, and UTM fields and filters by created date-time,
+  status, hot state, and assignee. An expandable UTM section exposes all 11
+  UTM/ad/campaign fields as dropdowns populated with the distinct values stored
+  in the database. Phone and email can be copied directly, and assigned leads can
+  start an opportunity.
+- **Create Opportunity** — creates a pipeline opportunity with contact,
+  destination, estimated value, stage, and notes, alongside recent
+  opportunities. This tab is shown only to users with `internal.crm.manage`.
+
+Opening a lead enters the lead workspace:
+
+- **Lead Information** — full contact, source, UTM, assignment, status, hot-lead,
+  age, and UUID data with an edit action.
+- **Sales Activity** — customer requirements/budget/travel details plus an
+  attributed follow-up thread and follow-up count.
+- **Notes & Remarks** — an internal, timestamped note history.
+- **Create Booking** — separate **Book a Trip** and **Book Services** forms with
+  a booking history for the lead.
+- Hot-lead toggles, assignment, and status changes (`Follow Up`, `Lost`, `Won`,
+  `Unassigned`) are available from the workspace header.
+- Age uses the convention **Fresh 0–24h → Warm 1–3 days → Aging 3–7 days →
+  Stale 7–14 days → Cold 14+ days**.
+
+Seed demo leads and opportunities from the backend repository:
+
+```bash
+npm run seed:crm-sample
+```
 
 The navigation sidebar stays as an icon-only rail by default, expands fully on
 hover or keyboard focus, and collapses back to the rail when the pointer leaves.
@@ -177,6 +213,7 @@ src/
   api/          fetch client, DTOs, typed endpoint functions
   auth/         auth context, route guards, permission constants
   components/   layout, destination map, shared access pages, and UI kit
+  pages/        overview, destination, CRM, and access-management routes
   pages/        lazy-loaded route pages
   hooks/        small reusable hooks
   types/        shared TypeScript types

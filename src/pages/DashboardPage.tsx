@@ -77,7 +77,9 @@ const SERVICE_MODULES: ServiceModule[] = [
     description: 'Leads, customers, enquiries, pipelines, and follow-ups.',
     icon: Users,
     tone: 'coral',
-    status: 'planned',
+    status: 'live',
+    to: '/crm',
+    permission: PERMISSIONS.CRM_READ,
   },
   {
     key: 'cms',
