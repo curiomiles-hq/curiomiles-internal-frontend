@@ -37,6 +37,9 @@ const GroupsPage = lazy(() =>
 const CrmPage = lazy(() =>
   import('./pages/CrmPage').then((module) => ({ default: module.CrmPage })),
 )
+const CrmLeadPage = lazy(() =>
+  import('./pages/CrmLeadPage').then((module) => ({ default: module.CrmLeadPage })),
+)
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -72,6 +75,14 @@ export default function App() {
                       element={
                         <RequirePermission permission={PERMISSIONS.CRM_READ}>
                           <CrmPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="crm/leads/:id"
+                      element={
+                        <RequirePermission permission={PERMISSIONS.CRM_READ}>
+                          <CrmLeadPage />
                         </RequirePermission>
                       }
                     />

@@ -120,7 +120,9 @@ export function AppShell() {
     return () => window.removeEventListener('keydown', handleEscape)
   }, [])
 
-  const pageTitle = PAGE_TITLES[location.pathname] ?? 'Curiomiles'
+  const pageTitle = location.pathname.startsWith('/crm/leads/')
+    ? 'Lead workspace'
+    : (PAGE_TITLES[location.pathname] ?? 'Curiomiles')
   const isSuperAdmin = permissions.includes('*')
 
   const handleSignOut = () => {

@@ -7,8 +7,11 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query'
 import {
+  ArrowUpRight,
   BriefcaseBusiness,
   Clock,
+  Copy,
+  Flame,
   Globe2,
   Mail,
   Megaphone,
@@ -21,6 +24,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 
 import { errorMessage } from '../api/client'
@@ -28,7 +32,6 @@ import { createOpportunity, listFreshLeads, listOpportunities } from '../api/end
 import type {
   CreateOpportunityInput,
   FreshLead,
-  LeadUtmSource,
   Opportunity,
   OpportunityStage,
   Paginated,
@@ -43,10 +46,18 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { Pagination } from '../components/ui/Pagination'
 import { Spinner } from '../components/ui/Spinner'
 import { useToast } from '../components/ui/Toast'
+import {
+  AGE_TONES,
+  LEAD_STATUS_LABELS,
+  LEAD_STATUS_TONES,
+  UTM_FIELDS,
+  formatValue,
+  isHttpUrl,
+  type BadgeTone,
+} from '../utils/crm'
 import { formatDateTime } from '../utils/format'
 
 type CrmTab = 'fresh' | 'opportunity'
-type BadgeTone = 'success' | 'warning' | 'danger' | 'neutral' | 'info' | 'accent'
 
 const STAGE_LABELS: Record<OpportunityStage, string> = {
   new: 'New',
@@ -63,20 +74,6 @@ const STAGE_TONES: Record<OpportunityStage, BadgeTone> = {
   won: 'success',
   lost: 'danger',
 }
-
-const UTM_FIELDS: Array<{ key: keyof LeadUtmSource; label: string }> = [
-  { key: 'utmSource', label: 'UTM source' },
-  { key: 'utmMedium', label: 'UTM medium' },
-  { key: 'utmCampaign', label: 'UTM campaign' },
-  { key: 'utmTerm', label: 'UTM term' },
-  { key: 'utmId', label: 'UTM id' },
-  { key: 'ad', label: 'Ad' },
-  { key: 'adId', label: 'Ad id' },
-  { key: 'adName', label: 'Ad name' },
-  { key: 'campaignId', label: 'Campaign id' },
-  { key: 'campaignName', label: 'Campaign name' },
-  { key: 'campaignType', label: 'Campaign type' },
-]
 
 const opportunitySchema = z.object({
   name: z.string().trim().min(2, 'Opportunity name must be at least 2 characters.').max(150),
@@ -170,6 +167,7 @@ export function CrmPage() {
           query={leadsQuery}
           page={leadPage}
           onPageChange={setLeadPage}
+          canManage={canManage}
         />
       ) : (
         <OpportunityView
@@ -195,10 +193,12 @@ function FreshLeadsView({
   query,
   page,
   onPageChange,
+  canManage,
 }: {
   query: UseQueryResult<Paginated<FreshLead>>
   page: number
   onPageChange: (page: number) => void
+  canManage: boolean
 }) {
   return (
     <section className="panel crm-panel">
@@ -206,6 +206,10 @@ function FreshLeadsView({
         <div>
           <h2>Fresh Leads</h2>
           <p>Every incoming lead, with its source and full UTM attribution.</p>
+          <p className="crm-age-legend">
+            Ageing: Fresh &lt;24h · Warm 1–3d · Aging 3–7d · Stale 7–14d · Cold
+            14d+
+          </p>
         </div>
         <div className="crm-section-actions">
           {query.isFetching ? <Spinner size="sm" label="Refreshing leads" /> : null}
@@ -230,7 +234,7 @@ function FreshLeadsView({
         <>
           <div className="crm-lead-grid">
             {query.data.data.map((lead) => (
-              <FreshLeadCard lead={lead} key={lead.id} />
+              <FreshLeadCard lead={lead} key={lead.id} canManage={canManage} />
             ))}
           </div>
           <Pagination
@@ -249,7 +253,9 @@ function FreshLeadsView({
   )
 }
 
-function FreshLeadCard({ lead }: { lead: FreshLead }) {
+function FreshLeadCard({ lead, canManage }: { lead: FreshLead; canManage: boolean }) {
+  const navigate = useNavigate()
+  const { pushToast } = useToast()
   const initials = lead.leadInfo.name
     .split(/\s+/)
     .slice(0, 2)
@@ -258,6 +264,21 @@ function FreshLeadCard({ lead }: { lead: FreshLead }) {
   const sourceUrl = isHttpUrl(lead.leadSource.leadSourceUrl)
     ? lead.leadSource.leadSourceUrl
     : null
+  const leadPath = `/crm/leads/${lead.id}`
+  const opportunityPath = `${leadPath}?action=opportunity`
+
+  const copy = async (value: string, label: string) => {
+    if (!value) {
+      pushToast(`No ${label} available for this lead.`, 'error')
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(value)
+      pushToast(`${label} copied.`)
+    } catch {
+      pushToast(`Could not copy ${label}.`, 'error')
+    }
+  }
 
   return (
     <article className="crm-lead-card">
@@ -267,17 +288,49 @@ function FreshLeadCard({ lead }: { lead: FreshLead }) {
           <strong>{lead.leadInfo.name}</strong>
           <span>{lead.leadInfo.destination || 'Destination not provided'}</span>
         </div>
-        <Badge tone="accent">Fresh</Badge>
+        <div className="crm-lead-badges">
+          {lead.isHot ? (
+            <Badge tone="danger">
+              <Flame size={10} /> Hot
+            </Badge>
+          ) : null}
+          <Badge tone={LEAD_STATUS_TONES[lead.status]}>
+            {LEAD_STATUS_LABELS[lead.status]}
+          </Badge>
+          <Badge tone={AGE_TONES[lead.age.stage]}>{lead.age.label}</Badge>
+        </div>
       </div>
 
       <div className="crm-lead-contact">
         <span>
           <Phone size={13} />
           {lead.leadInfo.phoneNumber || '—'}
+          {lead.leadInfo.phoneNumber ? (
+            <button
+              type="button"
+              className="crm-copy-button"
+              onClick={() => void copy(lead.leadInfo.phoneNumber, 'Phone number')}
+              aria-label="Copy phone number"
+              title="Copy phone number"
+            >
+              <Copy size={11} />
+            </button>
+          ) : null}
         </span>
         <span>
           <Mail size={13} />
           {lead.leadInfo.email || '—'}
+          {lead.leadInfo.email ? (
+            <button
+              type="button"
+              className="crm-copy-button"
+              onClick={() => void copy(lead.leadInfo.email, 'Email')}
+              aria-label="Copy email"
+              title="Copy email"
+            >
+              <Copy size={11} />
+            </button>
+          ) : null}
         </span>
         <span>
           <Clock size={13} />
@@ -320,6 +373,42 @@ function FreshLeadCard({ lead }: { lead: FreshLead }) {
           ))}
         </dl>
       </section>
+
+      <div className="crm-lead-assignee">
+        {lead.assignedTo ? (
+          <span>
+            Assigned to <strong>{lead.assignedTo.name}</strong>
+          </span>
+        ) : (
+          <span className="muted">Unassigned — assign a salesperson before creating an opportunity.</span>
+        )}
+      </div>
+
+      <div className="crm-lead-actions">
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => navigate(leadPath)}
+        >
+          Open lead
+        </Button>
+        {canManage ? (
+          <Button
+            size="sm"
+            variant="primary"
+            icon={<ArrowUpRight size={13} />}
+            onClick={() => navigate(opportunityPath)}
+            disabled={!lead.assignedTo}
+            title={
+              lead.assignedTo
+                ? 'Create an opportunity against this lead'
+                : 'Assign a salesperson first'
+            }
+          >
+            Create Opportunity
+          </Button>
+        ) : null}
+      </div>
 
       <footer className="crm-lead-footer">
         <span>UUID</span>
@@ -545,15 +634,4 @@ function OpportunityForm({
       </div>
     </form>
   )
-}
-
-function isHttpUrl(value: string): boolean {
-  return /^https?:\/\//i.test(value)
-}
-
-function formatValue(value: number | null): string {
-  if (value === null) {
-    return '—'
-  }
-  return new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(value)
 }

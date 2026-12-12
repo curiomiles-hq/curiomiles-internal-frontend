@@ -2,6 +2,9 @@ import { apiRequest } from './client'
 import type {
   AuthProfile,
   AuthSession,
+  AddLeadActivityInput,
+  AddLeadBookingInput,
+  AddLeadNoteInput,
   City,
   CityDetail,
   CityListParams,
@@ -15,6 +18,7 @@ import type {
   CreateUserInput,
   Department,
   DepartmentListParams,
+  CrmAssignee,
   Designation,
   DesignationListParams,
   FreshLead,
@@ -31,6 +35,7 @@ import type {
   UpdateCityInput,
   UpdateDepartmentInput,
   UpdateDesignationInput,
+  UpdateFreshLeadInput,
   UpdateGroupInput,
   UpdateRoleInput,
   UpdateUserInput,
@@ -329,6 +334,59 @@ export function listFreshLeads(params: {
   return apiRequest('/internal/crm/leads', {
     query: { page: params.page, limit: params.limit },
   })
+}
+
+export async function getFreshLead(id: string): Promise<FreshLead> {
+  return getData<FreshLead>(`/internal/crm/leads/${id}`)
+}
+
+export async function updateFreshLead(
+  id: string,
+  input: UpdateFreshLeadInput,
+): Promise<FreshLead> {
+  const response = await apiRequest<DataEnvelope<FreshLead>>(`/internal/crm/leads/${id}`, {
+    method: 'PATCH',
+    body: input,
+  })
+  return response.data
+}
+
+export async function addLeadActivity(
+  leadId: string,
+  input: AddLeadActivityInput,
+): Promise<FreshLead> {
+  const response = await apiRequest<DataEnvelope<FreshLead>>(
+    `/internal/crm/leads/${leadId}/activities`,
+    { method: 'POST', body: input },
+  )
+  return response.data
+}
+
+export async function addLeadNote(
+  leadId: string,
+  input: AddLeadNoteInput,
+): Promise<FreshLead> {
+  const response = await apiRequest<DataEnvelope<FreshLead>>(
+    `/internal/crm/leads/${leadId}/notes`,
+    { method: 'POST', body: input },
+  )
+  return response.data
+}
+
+export async function addLeadBooking(
+  leadId: string,
+  input: AddLeadBookingInput,
+): Promise<FreshLead> {
+  const response = await apiRequest<DataEnvelope<FreshLead>>(
+    `/internal/crm/leads/${leadId}/bookings`,
+    { method: 'POST', body: input },
+  )
+  return response.data
+}
+
+export async function listCrmAssignees(): Promise<CrmAssignee[]> {
+  const response = await apiRequest<DataEnvelope<CrmAssignee[]>>('/internal/crm/assignees')
+  return response.data
 }
 
 export function listOpportunities(params: {

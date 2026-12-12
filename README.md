@@ -42,10 +42,25 @@ marked as planned.
 The CRM screen has two tabs:
 
 - **Fresh Leads** — every lead received by `POST /api/v1/crm/leads`, showing its
-  UUID, contact details, source, and complete UTM/ad attribution.
+  UUID, contact details, source, and complete UTM/ad attribution. Phone and email
+  can be copied directly, and assigned leads can start an opportunity.
 - **Create Opportunity** — creates a pipeline opportunity with contact,
   destination, estimated value, stage, and notes, alongside recent
   opportunities. This tab is shown only to users with `internal.crm.manage`.
+
+Opening a lead enters the lead workspace:
+
+- **Lead Information** — full contact, source, UTM, assignment, status, hot-lead,
+  age, and UUID data with an edit action.
+- **Sales Activity** — customer requirements/budget/travel details plus an
+  attributed follow-up thread and follow-up count.
+- **Notes & Remarks** — an internal, timestamped note history.
+- **Create Booking** — separate **Book a Trip** and **Book Services** forms with
+  a booking history for the lead.
+- Hot-lead toggles, assignment, and status changes (`Follow Up`, `Lost`, `Won`,
+  `Unassigned`) are available from the workspace header.
+- Age uses the convention **Fresh 0–24h → Warm 1–3 days → Aging 3–7 days →
+  Stale 7–14 days → Cold 14+ days**.
 
 Seed demo leads and opportunities from the backend repository:
 

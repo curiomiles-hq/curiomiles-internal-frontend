@@ -214,20 +214,123 @@ export interface LeadUtmSource {
   campaignType: string
 }
 
+export type LeadStatus = 'fresh' | 'follow_up' | 'lost' | 'won' | 'unassigned'
+export type LeadAgeStage = 'fresh' | 'warm' | 'aging' | 'stale' | 'cold'
+export type LeadActivityChannel = 'call' | 'email' | 'whatsapp' | 'meeting' | 'other'
+export type LeadBookingKind = 'trip' | 'service'
+
+export interface LeadAgeInfo {
+  stage: LeadAgeStage
+  label: string
+  ageHours: number
+}
+
+export interface AssignedUser {
+  userId: string
+  name: string
+  email: string
+}
+
+export interface SalesProfile {
+  budget: number | null
+  travelDate: string | null
+  travellers: number | null
+  requirements: string
+}
+
+export interface LeadActivity {
+  id: string
+  channel: LeadActivityChannel
+  summary: string
+  occurredAt: string
+  createdBy: { userId: string; name: string }
+  createdAt: string
+}
+
+export interface LeadNote {
+  id: string
+  text: string
+  createdBy: { userId: string; name: string }
+  createdAt: string
+}
+
+export interface LeadBooking {
+  id: string
+  kind: LeadBookingKind
+  title: string
+  destination: string
+  travellers: number | null
+  startDate: string | null
+  endDate: string | null
+  serviceType: string | null
+  serviceDate: string | null
+  amount: number | null
+  notes: string
+  createdBy: { userId: string; name: string }
+  createdAt: string
+}
+
 export interface FreshLead {
   id: string
   leadInfo: LeadInfo
   leadSource: LeadSource
   leadUtmSource: LeadUtmSource
-  status: 'fresh'
+  status: LeadStatus
+  isHot: boolean
+  assignedTo: AssignedUser | null
+  salesProfile: SalesProfile
+  activities: LeadActivity[]
+  notes: LeadNote[]
+  bookings: LeadBooking[]
+  age: LeadAgeInfo
   createdAt: string
   updatedAt: string
+}
+
+export interface CrmAssignee {
+  id: string
+  name: string
+  email: string
+}
+
+export interface UpdateFreshLeadInput {
+  leadInfo?: Partial<Pick<LeadInfo, 'name' | 'phoneNumber' | 'destination' | 'email'>>
+  leadSource?: Partial<LeadSource>
+  leadUtmSource?: Partial<LeadUtmSource>
+  status?: LeadStatus
+  isHot?: boolean
+  assignedToId?: string | null
+  salesProfile?: Partial<SalesProfile>
+}
+
+export interface AddLeadActivityInput {
+  channel: LeadActivityChannel
+  summary: string
+  occurredAt?: string
+}
+
+export interface AddLeadNoteInput {
+  text: string
+}
+
+export interface AddLeadBookingInput {
+  kind: LeadBookingKind
+  title: string
+  destination?: string
+  travellers?: number | null
+  startDate?: string | null
+  endDate?: string | null
+  serviceType?: string | null
+  serviceDate?: string | null
+  amount?: number | null
+  notes?: string
 }
 
 export type OpportunityStage = 'new' | 'qualified' | 'proposal' | 'won' | 'lost'
 
 export interface Opportunity {
   id: string
+  leadId: string | null
   name: string
   contactName: string
   email: string
@@ -241,6 +344,7 @@ export interface Opportunity {
 }
 
 export interface CreateOpportunityInput {
+  leadId?: string | null
   name: string
   contactName?: string
   email?: string
