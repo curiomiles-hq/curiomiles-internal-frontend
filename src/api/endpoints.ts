@@ -15,6 +15,7 @@ import type {
   CreateGroupInput,
   CreateOpportunityInput,
   CreateRoleInput,
+  CreateTripInput,
   CreateUserInput,
   Department,
   DepartmentListParams,
@@ -35,12 +36,15 @@ import type {
   Region,
   RoleListParams,
   SalesPerformance,
+  Trip,
+  TripListParams,
   UpdateCityInput,
   UpdateDepartmentInput,
   UpdateDesignationInput,
   UpdateFreshLeadInput,
   UpdateGroupInput,
   UpdateRoleInput,
+  UpdateTripInput,
   UpdateUserInput,
   UserListParams,
 } from './types'
@@ -425,6 +429,40 @@ export async function createOpportunity(
     '/internal/crm/opportunities',
     { method: 'POST', body: input },
   )
+  return response.data
+}
+
+// Trips --------------------------------------------------------------------
+
+export function listTrips(params: TripListParams): Promise<Paginated<Trip>> {
+  return apiRequest('/internal/trips', {
+    query: {
+      q: params.q,
+      lifecycle: params.lifecycle,
+      visibility: params.visibility,
+      page: params.page,
+      limit: params.limit,
+    },
+  })
+}
+
+export async function getTrip(productId: string): Promise<Trip> {
+  return getData<Trip>(`/internal/trips/${productId}`)
+}
+
+export async function createTrip(input: CreateTripInput): Promise<Trip> {
+  const response = await apiRequest<DataEnvelope<Trip>>('/internal/trips', {
+    method: 'POST',
+    body: input,
+  })
+  return response.data
+}
+
+export async function updateTrip(productId: string, input: UpdateTripInput): Promise<Trip> {
+  const response = await apiRequest<DataEnvelope<Trip>>(`/internal/trips/${productId}`, {
+    method: 'PATCH',
+    body: input,
+  })
   return response.data
 }
 

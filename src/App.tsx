@@ -45,6 +45,16 @@ const SalesPerformancePage = lazy(() =>
     default: module.SalesPerformancePage,
   })),
 )
+const TripCataloguePage = lazy(() =>
+  import('./pages/TripCataloguePage').then((module) => ({
+    default: module.TripCataloguePage,
+  })),
+)
+const TripEditorPage = lazy(() =>
+  import('./pages/TripEditorPage').then((module) => ({
+    default: module.TripEditorPage,
+  })),
+)
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -96,6 +106,30 @@ export default function App() {
                       element={
                         <RequirePermission permission={PERMISSIONS.CRM_READ}>
                           <SalesPerformancePage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="trips"
+                      element={
+                        <RequirePermission permission={PERMISSIONS.TRIPS_READ}>
+                          <TripCataloguePage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="trips/new"
+                      element={
+                        <RequirePermission permission={PERMISSIONS.TRIPS_MANAGE}>
+                          <TripEditorPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="trips/:id"
+                      element={
+                        <RequirePermission permission={PERMISSIONS.TRIPS_MANAGE}>
+                          <TripEditorPage />
                         </RequirePermission>
                       }
                     />

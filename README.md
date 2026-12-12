@@ -11,6 +11,7 @@ single-page app that talks to the Curiomiles backend at `/api/v1`.
 | Destination catalogue | `/destinations`   | Authenticated session; cities/reference APIs       |
 | CRM                   | `/crm`            | `internal.crm.read` (create opportunity: `.manage`) |
 | Sales Performance     | `/spd`            | `internal.crm.read` (manage actions: `.manage`)  |
+| Trip Catalogue        | `/trips`          | `internal.trips.read` (edit: `.manage`)          |
 | Internal users        | `/access/users`   | `internal.users.read`                            |
 | Departments           | `/access/departments` | `internal.departments.read`                  |
 | Designations          | `/access/designations` | `internal.designations.read`                |
@@ -34,9 +35,9 @@ The destinations page has two views:
   subregion are derived from the selected country.
 
 The overview also shows the full internal-platform roadmap: Destination
-Management System, CRM, Sales Performance Dashboard, and Team & Access are live,
-with CMS, bookings, itineraries, suppliers, finance, analytics, marketing,
-support, and integrations marked as planned.
+Management System, CRM, Sales Performance Dashboard, Trip Catalogue, and Team &
+Access are live, with CMS, bookings, itineraries, suppliers, finance, analytics,
+marketing, support, and integrations marked as planned.
 
 ### CRM
 
@@ -82,6 +83,28 @@ The **SPD** navigation item below CRM opens `/spd`, a team sales view with:
   status, toggle the hot flag, add trip or service bookings from a modal, open
   the opportunity flow, or open the full lead workspace. Manage-only actions
   require `internal.crm.manage`.
+
+### Trip Catalogue
+
+The **Trip Catalogue** page (`/trips`) lists trip products and opens a four-step
+editor:
+
+1. **Product Detail** — server-generated UUID product ID, operated-by, title,
+   slug, summary, description, visibility, lifecycle, and publish version.
+2. **Trip Setup** — product ID, trip code, trip type, departure mode, and
+   multiple DMS city destinations with one primary destination plus start/end
+   destination and start/end point fields.
+3. **Itinerary** — choose starts-on-Day-1, starts-with-overnight-journey, or
+   ends-with-overnight-journey mode; set regular day count; edit day title,
+   overnight location, and description. Each day reserves Stay, Transfer,
+   Activity, and Meals component slots; their detailed definitions are pending
+   the next specification.
+4. **Inclusions & Exclusions** — add and remove numbered inclusion/exclusion
+   items.
+
+The editor supports **Save as Draft** from every step and Continue validates the
+current step before saving. Catalogue management requires
+`internal.trips.manage`; read access uses `internal.trips.read`.
 
 Seed demo leads, opportunities, assignments, won leads, and bookings from the
 backend repository:

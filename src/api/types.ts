@@ -371,6 +371,110 @@ export interface AddLeadBookingInput {
   notes?: string
 }
 
+export type TripOperatedBy = 'in_house' | 'partner'
+export type TripVisibility = 'public' | 'internal'
+export type TripLifecycle = 'draft' | 'in_review' | 'published'
+export type TripType = 'community' | 'customised'
+export type TripDepartureMode = 'fixed_dates' | 'on_request'
+export type TripItineraryMode =
+  | 'starts_on_day_1'
+  | 'starts_with_overnight_journey'
+  | 'ends_with_overnight_journey'
+export type TripDayKind = 'start' | 'day' | 'end'
+
+export interface TripDestination {
+  cityId: string
+  name: string
+  countryId: string
+  countryName: string
+  regionId: string
+  regionName: string
+  isPrimary: boolean
+}
+
+export interface TripItineraryDay {
+  id: string
+  kind: TripDayKind
+  dayNumber: number | null
+  label: string
+  title: string
+  overnightIn: string
+  description: string
+}
+
+export interface Trip {
+  productId: string
+  operatedBy: TripOperatedBy
+  title: string
+  slug: string
+  summary: string
+  description: string
+  visibility: TripVisibility
+  lifecycle: TripLifecycle
+  publishVersion: string
+  tripCode: string | null
+  tripType: TripType
+  departureMode: TripDepartureMode
+  destinations: TripDestination[]
+  startDestinationId: string | null
+  endDestinationId: string | null
+  startPoint: string
+  endPoint: string
+  itineraryMode: TripItineraryMode
+  durationDays: number
+  itinerary: TripItineraryDay[]
+  inclusions: string[]
+  exclusions: string[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface TripListParams extends PageParams {
+  q?: string
+  lifecycle?: TripLifecycle
+  visibility?: TripVisibility
+}
+
+export interface TripDestinationInput {
+  cityId: string
+  isPrimary?: boolean
+}
+
+export interface TripItineraryDayInput {
+  id?: string
+  kind: TripDayKind
+  dayNumber?: number | null
+  title?: string
+  overnightIn?: string
+  description?: string
+}
+
+export interface CreateTripInput {
+  operatedBy?: TripOperatedBy
+  title: string
+  slug: string
+  summary?: string
+  description?: string
+  visibility?: TripVisibility
+  lifecycle?: TripLifecycle
+  publishVersion?: string
+  tripCode?: string | null
+  tripType?: TripType
+  departureMode?: TripDepartureMode
+  destinations?: TripDestinationInput[]
+  startDestinationId?: string | null
+  endDestinationId?: string | null
+  startPoint?: string
+  endPoint?: string
+  itineraryMode?: TripItineraryMode
+  durationDays?: number
+  itinerary?: TripItineraryDayInput[]
+  inclusions?: string[]
+  exclusions?: string[]
+}
+
+export type UpdateTripInput = Partial<CreateTripInput>
+
 export type OpportunityStage = 'new' | 'qualified' | 'proposal' | 'won' | 'lost'
 
 export interface Opportunity {
