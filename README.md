@@ -1,0 +1,194 @@
+# Curiomiles Internal Tools
+
+The internal operations dashboard for Curiomiles. It is a React + TypeScript
+single-page app that talks to the Curiomiles backend at `/api/v1`.
+
+## What it covers
+
+| Area                  | Page              | Backend access                                   |
+| --------------------- | ----------------- | ------------------------------------------------ |
+| Overview              | `/`               | Authenticated session                            |
+| Destination catalogue | `/destinations`   | Authenticated session; cities/reference APIs       |
+| Internal users        | `/access/users`   | `internal.users.read`                            |
+| Departments           | `/access/departments` | `internal.departments.read`                  |
+| Designations          | `/access/designations` | `internal.designations.read`                |
+| Roles & permissions   | `/access/roles`   | `internal.roles.read`                            |
+| Groups                | `/access/groups`  | `internal.groups.read`                           |
+
+Destinations are city records from the geographic dataset. There is no separate
+destination collection. Reference cities are read-only; new destinations are
+added to `custom_cities` and merged into the same search, pagination, and map.
+
+The destinations page has two views:
+
+- **Catalogue** — a searchable, paginated city table. Clicking a city name or the
+  eye action opens its full details: kind, source, country → region → subregion,
+  currency hierarchy, coordinates, administrative areas, and a focused map.
+- **Map explorer** — continent cards with live city counts, a Leaflet map with a
+  pin per matching city, and a side list. Selecting a pin or list item opens a
+  preview card with location, currencies, coordinates, details, and (for custom
+  cities) an edit shortcut. Region, country, and search filters apply.
+- **New destination** — creates a custom city in `custom_cities`; the region and
+  subregion are derived from the selected country.
+
+Access-control mutations are gated by their matching `.manage` permission. A
+wildcard (`*`) permission, granted only to the seeded `SUPER_ADMIN` role,
+satisfies every check. Navigation only shows sections the signed-in user can
+read; direct URL access renders the access-denied page. The destination page is
+session-gated; custom reference write endpoints are not yet permission-gated on
+the backend, so protect them before public deployment.
+
+## Stack
+
+- React 19 + TypeScript, built with Vite
+- React Router for routing and route-level code splitting
+- TanStack Query for server state, caching, and invalidation
+- React Hook Form + Zod for forms and validation
+- Leaflet 1.9 for interactive region/destination maps
+- lucide-react icons and a small in-repo CSS design system
+- oxlint for static analysis
+
+## Getting started
+
+Prerequisites:
+
+- Node.js 24 or newer and npm
+- The Curiomiles backend running (defaults to `http://localhost:4000`)
+- MongoDB available to the backend, with the internal roles and an admin seeded
+
+```bash
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Open [http://localhost:5173](http://localhost:5173).
+
+In a second terminal, start the backend from the sibling `curiomiles-backend`
+repository (`npm run dev`). If this is a fresh database, seed the first internal
+admin there:
+
+```bash
+INTERNAL_ADMIN_NAME="Super Admin" \
+INTERNAL_ADMIN_EMAIL="pratiyush@curiomiles.com" \
+INTERNAL_ADMIN_PASSWORD="a-long-password" \
+npm run seed:internal-admin
+```
+
+Sign in with that email and password. The seed is idempotent and is also the
+lockout-recovery path.
+
+## Environment variables
+
+Vite only exposes variables prefixed with `VITE_` to browser code. Never put a
+secret, MongoDB connection string, JWT secret, or Google client secret in this
+file — everything here is shipped in the client bundle.
+
+| Variable               | Default                 | Purpose                                                |
+| ---------------------- | ----------------------- | ------------------------------------------------------ |
+| `VITE_API_BASE_URL`    | `/api/v1`               | Browser-facing API base path                           |
+| `VITE_PROXY_TARGET`    | `http://localhost:4000` | Backend origin used by the Vite dev proxy              |
+| `VITE_GOOGLE_CLIENT_ID`| empty                   | Google Web OAuth client ID; empty disables Google SSO  |
+
+Copy `.env.example` to `.env.local` for local overrides. `.env` and `.env.*`
+files are git-ignored.
+
+## Backend integration
+
+During development, Vite proxies `/api` to `VITE_PROXY_TARGET`, so the browser
+stays on the same origin and no CORS setup is needed:
+
+```text
+Browser → http://localhost:5173/api/v1/... → http://localhost:4000/api/v1/...
+```
+
+In production, serve the built `dist/` from a static host and reverse-proxy
+`/api` to the backend. Alternatively set `VITE_API_BASE_URL` to the backend's
+absolute URL and add the frontend origin to the backend's `CORS_ORIGIN`. Keep
+`VITE_API_BASE_URL` and the proxy configuration aligned — the app appends paths
+such as `/internal/auth/me` to it.
+
+The browser never connects to MongoDB. All database access stays in the backend.
+
+The map uses OpenStreetMap raster tiles. The Leaflet attribution is rendered in
+the map corner. Map tiles require a browser network connection; keeping the
+attribution and following the
+[OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
+is required, and a production deployment should consider a dedicated tile
+provider.
+
+## Authentication and sessions
+
+- Login accepts a work email/password or a Google ID token.
+- The backend returns a short-lived JWT; it is kept in `sessionStorage` under
+  `curiomiles.internal.token`, so closing the tab ends the session.
+- On startup the app calls `GET /internal/auth/me` to refresh the user, roles,
+  groups, and effective permissions.
+- Every request refreshes identity server-side, so role changes and
+  deactivations take effect on the next request rather than waiting for the JWT
+  to expire.
+- A `401` clears the cached session and returns the user to `/login`. A `403`
+  lets the app show the access-denied state.
+- Signing in or out clears the TanStack Query cache to avoid leaking data
+  between accounts.
+
+## Google SSO
+
+Google sign-in uses Google Identity Services in the browser and verifies the ID
+token on the backend.
+
+1. Create a **Web application** OAuth client in Google Cloud Console.
+2. Add `http://localhost:5173` (and the production origin) to **Authorized
+   JavaScript origins**.
+3. Set the same client ID as `GOOGLE_CLIENT_ID` in the backend `.env` and as
+   `VITE_GOOGLE_CLIENT_ID` in this app's `.env.local`.
+4. Restart both dev servers.
+
+Only verified `@curiomiles.com` accounts are accepted. Existing internal users
+are linked on first Google sign-in. `pratiyush@curiomiles.com` is
+auto-provisioned as the super admin when roles are seeded; every other staff
+member must be created by an admin first. If `VITE_GOOGLE_CLIENT_ID` is empty,
+the login page shows a configuration hint instead of the Google button.
+
+## Scripts
+
+| Command             | Description                                       |
+| ------------------- | ------------------------------------------------- |
+| `npm run dev`       | Start Vite with HMR and the API proxy             |
+| `npm run build`     | Type-check and produce a production build in `dist/` |
+| `npm run typecheck` | Run the TypeScript project build without emitting |
+| `npm run lint`      | Run oxlint                                        |
+| `npm run preview`   | Preview the production build locally              |
+
+## Project structure
+
+```text
+src/
+  api/          fetch client, DTOs, typed endpoint functions
+  auth/         auth context, route guards, permission constants
+  components/   layout, destination map, shared access pages, and UI kit
+  pages/        lazy-loaded route pages
+  hooks/        small reusable hooks
+  types/        shared TypeScript types
+  utils/        formatting and helper functions
+```
+
+## Production checklist
+
+- Build with `npm run build`; deploy only `dist/`.
+- Terminate TLS at the static host or reverse proxy.
+- Proxy `/api` to the backend over HTTPS and keep the backend's `CORS_ORIGIN`
+  limited to the deployed frontend origin(s).
+- Configure the Google OAuth client's authorized origins for the production
+  hostname.
+- Add authentication/authorization to the backend's custom reference write
+  endpoints before exposing the API publicly.
+- Confirm map tile attribution remains visible and use a tile provider that
+  permits your expected traffic.
+- Do not commit `.env.local` or any file containing credentials.
+- Restart the backend after changing its environment so the new JWT/Google
+  configuration is loaded.
+
+Backend setup, API contracts, RBAC rules, and SSO details live in the sibling
+[`curiomiles-backend`](../curiomiles-backend) repository, starting with its
+`README.md` and `docs/security.md`.

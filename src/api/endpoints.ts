@@ -1,0 +1,412 @@
+import { apiRequest } from './client'
+import type {
+  AuthProfile,
+  AuthSession,
+  City,
+  CityDetail,
+  CityListParams,
+  Country,
+  CreateCityInput,
+  CreateDepartmentInput,
+  CreateDesignationInput,
+  CreateGroupInput,
+  CreateRoleInput,
+  CreateUserInput,
+  Department,
+  DepartmentListParams,
+  Designation,
+  DesignationListParams,
+  GroupListParams,
+  InternalGroup,
+  InternalRole,
+  InternalUser,
+  InternalUserDetail,
+  Paginated,
+  PermissionCatalogItem,
+  Region,
+  RoleListParams,
+  UpdateCityInput,
+  UpdateDepartmentInput,
+  UpdateDesignationInput,
+  UpdateGroupInput,
+  UpdateRoleInput,
+  UpdateUserInput,
+  UserListParams,
+} from './types'
+
+interface DataEnvelope<T> {
+  data: T
+}
+
+async function getData<T>(path: string): Promise<T> {
+  const response = await apiRequest<DataEnvelope<T>>(path)
+  return response.data
+}
+
+// Authentication -----------------------------------------------------------
+
+export async function loginWithGoogle(idToken: string): Promise<AuthSession> {
+  const response = await apiRequest<DataEnvelope<AuthSession>>('/internal/auth/google', {
+    method: 'POST',
+    auth: false,
+    body: { idToken },
+  })
+  return response.data
+}
+
+export async function loginWithPassword(
+  email: string,
+  password: string,
+): Promise<AuthSession> {
+  const response = await apiRequest<DataEnvelope<AuthSession>>('/internal/auth/login', {
+    method: 'POST',
+    auth: false,
+    body: { email, password },
+  })
+  return response.data
+}
+
+export async function getCurrentProfile(): Promise<AuthProfile> {
+  return getData<AuthProfile>('/internal/auth/me')
+}
+
+export async function changeOwnPassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  await apiRequest<void>('/internal/auth/change-password', {
+    method: 'POST',
+    body: { currentPassword, newPassword },
+  })
+}
+
+// Internal users -----------------------------------------------------------
+
+export function listInternalUsers(params: UserListParams): Promise<Paginated<InternalUser>> {
+  return apiRequest('/internal/users', {
+    query: {
+      q: params.q,
+      department: params.department,
+      designation: params.designation,
+      role: params.role,
+      group: params.group,
+      status: params.status,
+      page: params.page,
+      limit: params.limit,
+    },
+  })
+}
+
+export async function getInternalUser(id: string): Promise<InternalUserDetail> {
+  return getData<InternalUserDetail>(`/internal/users/${id}`)
+}
+
+export async function createInternalUser(
+  input: CreateUserInput,
+): Promise<InternalUserDetail> {
+  const response = await apiRequest<DataEnvelope<InternalUserDetail>>('/internal/users', {
+    method: 'POST',
+    body: input,
+  })
+  return response.data
+}
+
+export async function updateInternalUser(
+  id: string,
+  input: UpdateUserInput,
+): Promise<InternalUserDetail> {
+  const response = await apiRequest<DataEnvelope<InternalUserDetail>>(
+    `/internal/users/${id}`,
+    { method: 'PATCH', body: input },
+  )
+  return response.data
+}
+
+export async function resetInternalUserPassword(
+  id: string,
+  newPassword: string,
+): Promise<void> {
+  await apiRequest<void>(`/internal/users/${id}/reset-password`, {
+    method: 'POST',
+    body: { newPassword },
+  })
+}
+
+export async function deactivateInternalUser(id: string): Promise<void> {
+  await apiRequest<void>(`/internal/users/${id}`, { method: 'DELETE' })
+}
+
+// Departments --------------------------------------------------------------
+
+export function listDepartments(
+  params: DepartmentListParams,
+): Promise<Paginated<Department>> {
+  return apiRequest('/internal/departments', {
+    query: {
+      q: params.q,
+      status: params.status,
+      page: params.page,
+      limit: params.limit,
+    },
+  })
+}
+
+export async function createDepartment(input: CreateDepartmentInput): Promise<Department> {
+  const response = await apiRequest<DataEnvelope<Department>>('/internal/departments', {
+    method: 'POST',
+    body: input,
+  })
+  return response.data
+}
+
+export async function updateDepartment(
+  id: string,
+  input: UpdateDepartmentInput,
+): Promise<Department> {
+  const response = await apiRequest<DataEnvelope<Department>>(
+    `/internal/departments/${id}`,
+    { method: 'PATCH', body: input },
+  )
+  return response.data
+}
+
+export async function deactivateDepartment(id: string): Promise<void> {
+  await apiRequest<void>(`/internal/departments/${id}`, { method: 'DELETE' })
+}
+
+export async function listAllDepartments(): Promise<Department[]> {
+  return collectAll((page) => listDepartments({ page, limit: 100 }))
+}
+
+// Designations -------------------------------------------------------------
+
+export function listDesignations(
+  params: DesignationListParams,
+): Promise<Paginated<Designation>> {
+  return apiRequest('/internal/designations', {
+    query: {
+      q: params.q,
+      status: params.status,
+      page: params.page,
+      limit: params.limit,
+    },
+  })
+}
+
+export async function createDesignation(
+  input: CreateDesignationInput,
+): Promise<Designation> {
+  const response = await apiRequest<DataEnvelope<Designation>>('/internal/designations', {
+    method: 'POST',
+    body: input,
+  })
+  return response.data
+}
+
+export async function updateDesignation(
+  id: string,
+  input: UpdateDesignationInput,
+): Promise<Designation> {
+  const response = await apiRequest<DataEnvelope<Designation>>(
+    `/internal/designations/${id}`,
+    { method: 'PATCH', body: input },
+  )
+  return response.data
+}
+
+export async function deactivateDesignation(id: string): Promise<void> {
+  await apiRequest<void>(`/internal/designations/${id}`, { method: 'DELETE' })
+}
+
+export async function listAllDesignations(): Promise<Designation[]> {
+  return collectAll((page) => listDesignations({ page, limit: 100 }))
+}
+
+// Roles and permissions ----------------------------------------------------
+
+export function listInternalRoles(
+  params: RoleListParams,
+): Promise<Paginated<InternalRole>> {
+  return apiRequest('/internal/roles', {
+    query: {
+      q: params.q,
+      status: params.status,
+      page: params.page,
+      limit: params.limit,
+    },
+  })
+}
+
+export async function createInternalRole(
+  input: CreateRoleInput,
+): Promise<InternalRole> {
+  const response = await apiRequest<DataEnvelope<InternalRole>>('/internal/roles', {
+    method: 'POST',
+    body: input,
+  })
+  return response.data
+}
+
+export async function updateInternalRole(
+  id: string,
+  input: UpdateRoleInput,
+): Promise<InternalRole> {
+  const response = await apiRequest<DataEnvelope<InternalRole>>(`/internal/roles/${id}`, {
+    method: 'PATCH',
+    body: input,
+  })
+  return response.data
+}
+
+export async function deactivateInternalRole(id: string): Promise<void> {
+  await apiRequest<void>(`/internal/roles/${id}`, { method: 'DELETE' })
+}
+
+export async function listPermissionCatalog(): Promise<PermissionCatalogItem[]> {
+  const response = await apiRequest<DataEnvelope<PermissionCatalogItem[]>>(
+    '/internal/permissions',
+  )
+  return response.data
+}
+
+export async function listAllRoles(): Promise<InternalRole[]> {
+  return collectAll((page) => listInternalRoles({ page, limit: 100 }))
+}
+
+// Groups -------------------------------------------------------------------
+
+export function listInternalGroups(
+  params: GroupListParams,
+): Promise<Paginated<InternalGroup>> {
+  return apiRequest('/internal/groups', {
+    query: {
+      q: params.q,
+      status: params.status,
+      page: params.page,
+      limit: params.limit,
+    },
+  })
+}
+
+export async function createInternalGroup(
+  input: CreateGroupInput,
+): Promise<InternalGroup> {
+  const response = await apiRequest<DataEnvelope<InternalGroup>>('/internal/groups', {
+    method: 'POST',
+    body: input,
+  })
+  return response.data
+}
+
+export async function updateInternalGroup(
+  id: string,
+  input: UpdateGroupInput,
+): Promise<InternalGroup> {
+  const response = await apiRequest<DataEnvelope<InternalGroup>>(`/internal/groups/${id}`, {
+    method: 'PATCH',
+    body: input,
+  })
+  return response.data
+}
+
+export async function deactivateInternalGroup(id: string): Promise<void> {
+  await apiRequest<void>(`/internal/groups/${id}`, { method: 'DELETE' })
+}
+
+export async function listAllGroups(): Promise<InternalGroup[]> {
+  return collectAll((page) => listInternalGroups({ page, limit: 100 }))
+}
+
+// Reference data -----------------------------------------------------------
+
+export function listRegions(params: {
+  type?: Region['type']
+  q?: string
+  page?: number
+  limit?: number
+}): Promise<Paginated<Region>> {
+  return apiRequest('/regions', {
+    query: { type: params.type, q: params.q, page: params.page, limit: params.limit },
+  })
+}
+
+export function listCountries(params: {
+  q?: string
+  page?: number
+  limit?: number
+}): Promise<Paginated<Country>> {
+  return apiRequest('/countries', {
+    query: { q: params.q, page: params.page, limit: params.limit },
+  })
+}
+
+export function listCities(params: CityListParams): Promise<Paginated<City>> {
+  return apiRequest('/cities', {
+    query: {
+      country: params.country,
+      region: params.region,
+      subregion: params.subregion,
+      admin1: params.admin1,
+      q: params.q,
+      page: params.page,
+      limit: params.limit,
+    },
+  })
+}
+
+export async function createCity(input: CreateCityInput): Promise<City> {
+  const response = await apiRequest<DataEnvelope<City>>('/cities', {
+    method: 'POST',
+    body: input,
+  })
+  return response.data
+}
+
+export async function updateCity(id: string, input: UpdateCityInput): Promise<City> {
+  const response = await apiRequest<DataEnvelope<City>>(`/cities/${id}`, {
+    method: 'PATCH',
+    body: input,
+  })
+  return response.data
+}
+
+export async function deleteCity(id: string): Promise<void> {
+  await apiRequest<void>(`/cities/${id}`, { method: 'DELETE' })
+}
+
+export async function getCountry(id: string): Promise<Country> {
+  return getData<Country>(`/countries/${id}`)
+}
+
+export async function getCity(id: string): Promise<CityDetail> {
+  return getData<CityDetail>(`/cities/${id}`)
+}
+
+export async function listAllCountries(): Promise<Country[]> {
+  return collectAll((page) => listCountries({ page, limit: 100 }))
+}
+
+export async function listAllRegions(params?: {
+  type?: Region['type']
+}): Promise<Region[]> {
+  return collectAll((page) => listRegions({ type: params?.type, page, limit: 100 }))
+}
+
+async function collectAll<T>(
+  fetchPage: (page: number) => Promise<Paginated<T>>,
+): Promise<T[]> {
+  const items: T[] = []
+  let page = 1
+
+  for (;;) {
+    const result = await fetchPage(page)
+    items.push(...result.data)
+
+    if (page >= result.meta.totalPages || page >= 20) {
+      break
+    }
+    page += 1
+  }
+
+  return items
+}
