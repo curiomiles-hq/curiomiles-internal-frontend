@@ -103,8 +103,8 @@ export function LoginPage() {
               <MapPinned size={18} />
             </span>
             <div>
-              <strong>Destination command centre</strong>
-              <p>Curate destinations from the geographic reference dataset.</p>
+              <strong>Destination Management System</strong>
+              <p>Curate city destinations from the geographic reference dataset.</p>
             </div>
           </div>
           <div className="login-feature">

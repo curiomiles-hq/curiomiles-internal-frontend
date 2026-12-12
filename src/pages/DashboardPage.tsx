@@ -1,14 +1,23 @@
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowUpRight,
+  BarChart3,
   BriefcaseBusiness,
   Building2,
+  CalendarCheck,
+  FileText,
+  Handshake,
+  Headphones,
   KeyRound,
   MapPin,
+  Megaphone,
+  Plug,
   Plus,
+  Route,
   ShieldCheck,
   Users,
   UsersRound,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -40,6 +49,119 @@ interface StatCard {
   tone: string
   permission?: string
 }
+
+interface ServiceModule {
+  key: string
+  name: string
+  description: string
+  icon: LucideIcon
+  tone: string
+  status: 'live' | 'planned'
+  to?: string
+  permission?: string
+}
+
+const SERVICE_MODULES: ServiceModule[] = [
+  {
+    key: 'dms',
+    name: 'Destination Management System',
+    description: 'Cities, regions, countries, currencies, maps, and destination records.',
+    icon: MapPin,
+    tone: 'green',
+    status: 'live',
+    to: '/destinations',
+  },
+  {
+    key: 'crm',
+    name: 'CRM',
+    description: 'Leads, customers, enquiries, pipelines, and follow-ups.',
+    icon: Users,
+    tone: 'coral',
+    status: 'planned',
+  },
+  {
+    key: 'cms',
+    name: 'CMS',
+    description: 'Website pages, content, media, SEO, and publishing.',
+    icon: FileText,
+    tone: 'gold',
+    status: 'planned',
+  },
+  {
+    key: 'bookings',
+    name: 'Booking & Reservations',
+    description: 'Availability, reservations, confirmations, and trip operations.',
+    icon: CalendarCheck,
+    tone: 'blue',
+    status: 'planned',
+  },
+  {
+    key: 'itineraries',
+    name: 'Itinerary Builder',
+    description: 'Compose day-by-day trips from destinations and services.',
+    icon: Route,
+    tone: 'teal',
+    status: 'planned',
+  },
+  {
+    key: 'suppliers',
+    name: 'Supplier Management',
+    description: 'Partners, vendors, contracts, and commercial contacts.',
+    icon: Handshake,
+    tone: 'violet',
+    status: 'planned',
+  },
+  {
+    key: 'finance',
+    name: 'Finance & Invoicing',
+    description: 'Payments, invoices, margins, and reconciliation.',
+    icon: Wallet,
+    tone: 'green',
+    status: 'planned',
+  },
+  {
+    key: 'analytics',
+    name: 'Reports & Analytics',
+    description: 'Operational, sales, and destination performance reporting.',
+    icon: BarChart3,
+    tone: 'blue',
+    status: 'planned',
+  },
+  {
+    key: 'marketing',
+    name: 'Marketing & Campaigns',
+    description: 'Campaigns, audiences, offers, and destination promotion.',
+    icon: Megaphone,
+    tone: 'coral',
+    status: 'planned',
+  },
+  {
+    key: 'support',
+    name: 'Customer Support',
+    description: 'Support cases, conversations, and post-booking care.',
+    icon: Headphones,
+    tone: 'gold',
+    status: 'planned',
+  },
+  {
+    key: 'access',
+    name: 'Team & Access',
+    description: 'Users, departments, roles, groups, and permissions.',
+    icon: ShieldCheck,
+    tone: 'teal',
+    status: 'live',
+    to: '/access/users',
+    permission: PERMISSIONS.USERS_READ,
+  },
+  {
+    key: 'integrations',
+    name: 'Integrations & API',
+    description: 'Connected services, webhooks, and external data exchange.',
+    icon: Plug,
+    tone: 'violet',
+    status: 'planned',
+  },
+]
 
 function greeting(): string {
   const hour = new Date().getHours()
@@ -138,7 +260,7 @@ export function DashboardPage() {
     },
     {
       key: 'destinations',
-      label: 'Destinations',
+      label: 'Destination cities',
       value: destinationsQuery.data?.meta.total,
       icon: MapPin,
       to: '/destinations',
@@ -154,12 +276,20 @@ export function DashboardPage() {
     return can(managePermission)
   })
 
+  const visibleServices = SERVICE_MODULES.filter(
+    (service) => !service.permission || can(service.permission),
+  )
+  const liveServiceCount = visibleServices.filter(
+    (service) => service.status === 'live',
+  ).length
+  const plannedServiceCount = visibleServices.length - liveServiceCount
+
   return (
     <div className="page-stack">
       <PageHeader
         eyebrow={greeting()}
         title={`${user?.name?.split(' ')[0] ?? 'Team'}’s workspace`}
-        description="A live view of the people, access, and destinations running Curiomiles."
+        description="A live view of the services, people, and access running Curiomiles."
         actions={
           writableStats.length > 0 ? (
             <div className="header-actions">
@@ -171,7 +301,7 @@ export function DashboardPage() {
               ) : null}
               <Link to="/destinations" className="btn btn-secondary btn-md">
                 <MapPin size={16} />
-                Destinations
+                Destination Management System
               </Link>
             </div>
           ) : null
@@ -200,6 +330,66 @@ export function DashboardPage() {
             </Link>
           )
         })}
+      </section>
+
+      <section className="panel services-panel">
+        <div className="panel-header services-header">
+          <div>
+            <p className="page-eyebrow">Platform roadmap</p>
+            <h2>Curiomiles services</h2>
+            <p>Every module planned for the internal operations platform.</p>
+          </div>
+          <div className="service-summary">
+            <Badge tone="success">{liveServiceCount} live</Badge>
+            <Badge tone="neutral">{plannedServiceCount} planned</Badge>
+          </div>
+        </div>
+
+        <div className="service-grid">
+          {visibleServices.map((service) => {
+            const ServiceIcon = service.icon
+            const cardContent = (
+              <>
+                <div className="service-card-top">
+                  <span className="service-icon">
+                    <ServiceIcon size={18} />
+                  </span>
+                  <Badge tone={service.status === 'live' ? 'success' : 'neutral'}>
+                    {service.status === 'live' ? 'Live' : 'Planned'}
+                  </Badge>
+                </div>
+                <strong>{service.name}</strong>
+                <p>{service.description}</p>
+                <span className="service-card-footer">
+                  {service.status === 'live' ? (
+                    <>
+                      Open module <ArrowUpRight size={12} />
+                    </>
+                  ) : (
+                    'Coming soon'
+                  )}
+                </span>
+              </>
+            )
+
+            return service.to ? (
+              <Link
+                to={service.to}
+                key={service.key}
+                className={`service-card tone-${service.tone} is-live`}
+              >
+                {cardContent}
+              </Link>
+            ) : (
+              <article
+                key={service.key}
+                className={`service-card tone-${service.tone} is-planned`}
+              >
+                {cardContent}
+              </article>
+            )
+          })}
+        </div>
       </section>
 
       <div className="dashboard-grid">

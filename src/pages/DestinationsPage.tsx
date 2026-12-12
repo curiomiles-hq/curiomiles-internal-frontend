@@ -178,8 +178,8 @@ export function DestinationsPage() {
     <div className="page-stack">
       <PageHeader
         eyebrow="Travel"
-        title="Destinations"
-        description="Every destination is a city from the geographic dataset. Browse the reference data or add a custom city."
+        title="Destination Management System"
+        description="Browse every city in the geographic dataset, inspect its country, region, currency hierarchy, and coordinates, or add a custom destination."
         actions={
           <>
             <div className="view-switch" aria-label="Destination view">

@@ -38,7 +38,7 @@ const NAV_SECTIONS: NavSection[] = [
     label: 'Workspace',
     items: [
       { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
-      { to: '/destinations', label: 'Destinations', icon: MapPin },
+      { to: '/destinations', label: 'Destination Management System', icon: MapPin },
     ],
   },
   {
@@ -85,7 +85,7 @@ const NAV_SECTIONS: NavSection[] = [
 
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Overview',
-  '/destinations': 'Destinations',
+  '/destinations': 'Destination Management System',
   '/access/users': 'Internal users',
   '/access/departments': 'Departments',
   '/access/designations': 'Designations',
@@ -105,6 +105,18 @@ export function AppShell() {
     setUserMenuOpen(false)
   }, [location.pathname])
 
+  useEffect(() => {
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSidebarOpen(false)
+        setUserMenuOpen(false)
+      }
+    }
+
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [])
+
   const pageTitle = PAGE_TITLES[location.pathname] ?? 'Curiomiles'
   const isSuperAdmin = permissions.includes('*')
 
@@ -121,7 +133,13 @@ export function AppShell() {
         aria-hidden="true"
       />
 
-      <aside className={`sidebar ${sidebarOpen ? 'is-open' : ''}`}>
+      <aside
+        id="app-sidebar"
+        className={`sidebar ${sidebarOpen ? 'is-open' : ''}`}
+        onMouseEnter={() => setSidebarOpen(true)}
+        onMouseLeave={() => setSidebarOpen(false)}
+        onFocusCapture={() => setSidebarOpen(true)}
+      >
         <div className="brand">
           <span className="brand-mark">C</span>
           <span className="brand-copy">
@@ -157,6 +175,9 @@ export function AppShell() {
                       key={item.to}
                       to={item.to}
                       end={item.end}
+                      onClick={() => setSidebarOpen(false)}
+                      title={item.label}
+                      aria-label={item.label}
                       className={({ isActive }) =>
                         `nav-item ${isActive ? 'is-active' : ''}`
                       }
@@ -179,9 +200,15 @@ export function AppShell() {
               <span>{user?.email ?? ''}</span>
             </div>
           </div>
-          <button type="button" className="sidebar-signout" onClick={handleSignOut}>
+          <button
+            type="button"
+            className="sidebar-signout"
+            onClick={handleSignOut}
+            title="Sign out"
+            aria-label="Sign out"
+          >
             <LogOut size={16} />
-            Sign out
+            <span>Sign out</span>
           </button>
           <p className="sidebar-version">Curiomiles internal · v0.1</p>
         </div>
@@ -194,7 +221,10 @@ export function AppShell() {
               type="button"
               className="icon-button menu-button"
               onClick={() => setSidebarOpen(true)}
+              onMouseEnter={() => setSidebarOpen(true)}
               aria-label="Open navigation"
+              aria-expanded={sidebarOpen}
+              aria-controls="app-sidebar"
             >
               <Menu size={20} />
             </button>

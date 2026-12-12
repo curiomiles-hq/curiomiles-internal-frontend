@@ -31,6 +31,16 @@ The destinations page has two views:
 - **New destination** — creates a custom city in `custom_cities`; the region and
   subregion are derived from the selected country.
 
+The overview also shows the full internal-platform roadmap: Destination
+Management System and Team & Access are live, with CRM, CMS, bookings,
+itineraries, suppliers, finance, analytics, marketing, support, and integrations
+marked as planned.
+
+The navigation sidebar stays as an icon-only rail by default, expands fully on
+hover or keyboard focus, and collapses back to the rail when the pointer leaves.
+On mobile it behaves as a drawer and closes after navigation, overlay click, or
+`Escape`. It also closes after selecting any navigation item.
+
 Access-control mutations are gated by their matching `.manage` permission. A
 wildcard (`*`) permission, granted only to the seeded `SUPER_ADMIN` role,
 satisfies every check. Navigation only shows sections the signed-in user can
