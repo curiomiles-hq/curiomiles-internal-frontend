@@ -9,6 +9,7 @@ import {
 import {
   ArrowUpRight,
   BriefcaseBusiness,
+  ChevronDown,
   Clock,
   Copy,
   Flame,
@@ -18,6 +19,7 @@ import {
   Phone,
   Plus,
   RefreshCw,
+  RotateCcw,
   Target,
   TrendingUp,
   UsersRound,
@@ -28,10 +30,21 @@ import { useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 
 import { errorMessage } from '../api/client'
-import { createOpportunity, listFreshLeads, listOpportunities } from '../api/endpoints'
+import {
+  createOpportunity,
+  listCrmAssignees,
+  listFreshLeads,
+  listLeadUtmOptions,
+  listOpportunities,
+} from '../api/endpoints'
 import type {
   CreateOpportunityInput,
+  CrmAssignee,
   FreshLead,
+  LeadStatus,
+  LeadUtmField,
+  LeadUtmFilters,
+  LeadUtmOptions,
   Opportunity,
   OpportunityStage,
   Paginated,
@@ -44,8 +57,10 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Pagination } from '../components/ui/Pagination'
+import { SearchInput } from '../components/ui/SearchInput'
 import { Spinner } from '../components/ui/Spinner'
 import { useToast } from '../components/ui/Toast'
+import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import {
   AGE_TONES,
   LEAD_STATUS_LABELS,
@@ -103,6 +118,38 @@ const opportunitySchema = z.object({
 
 type OpportunityFormValues = z.infer<typeof opportunitySchema>
 
+type LeadHeatFilter = '' | 'hot' | 'not_hot'
+
+interface LeadFilters {
+  search: string
+  from: string
+  to: string
+  status: LeadStatus | ''
+  heat: LeadHeatFilter
+  assignedTo: string
+  utm: LeadUtmFilters
+}
+
+const EMPTY_LEAD_FILTERS: LeadFilters = {
+  search: '',
+  from: '',
+  to: '',
+  status: '',
+  heat: '',
+  assignedTo: '',
+  utm: {},
+}
+
+const LEAD_STATUSES: LeadStatus[] = ['fresh', 'follow_up', 'won', 'lost', 'unassigned']
+
+function toIsoDateTime(value: string): string | undefined {
+  if (!value) {
+    return undefined
+  }
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
+}
+
 export function CrmPage() {
   const { can } = useAuth()
   const { pushToast } = useToast()
@@ -110,12 +157,62 @@ export function CrmPage() {
   const canManage = can(PERMISSIONS.CRM_MANAGE)
   const [tab, setTab] = useState<CrmTab>('fresh')
   const [leadPage, setLeadPage] = useState(1)
+  const [leadFilters, setLeadFilters] = useState<LeadFilters>(EMPTY_LEAD_FILTERS)
   const [opportunityPage, setOpportunityPage] = useState(1)
+  const debouncedLeadSearch = useDebouncedValue(leadFilters.search, 300)
+  const leadFrom = toIsoDateTime(leadFilters.from)
+  const leadTo = toIsoDateTime(leadFilters.to)
+  const invalidDateRange = Boolean(leadFrom && leadTo && leadFrom > leadTo)
+  const hasActiveLeadFilters = Boolean(
+    leadFilters.search ||
+      leadFilters.from ||
+      leadFilters.to ||
+      leadFilters.status ||
+      leadFilters.heat ||
+      leadFilters.assignedTo ||
+      Object.values(leadFilters.utm).some(Boolean),
+  )
 
   const leadsQuery = useQuery({
-    queryKey: ['crm', 'leads', leadPage],
-    queryFn: () => listFreshLeads({ page: leadPage, limit: 20 }),
+    queryKey: [
+      'crm',
+      'leads',
+      leadPage,
+      debouncedLeadSearch,
+      leadFrom,
+      leadTo,
+      leadFilters.status,
+      leadFilters.heat,
+      leadFilters.assignedTo,
+      leadFilters.utm,
+    ],
+    queryFn: () =>
+      listFreshLeads({
+        q: debouncedLeadSearch || undefined,
+        from: leadFrom,
+        to: leadTo,
+        status: leadFilters.status || undefined,
+        isHot:
+          leadFilters.heat === '' ? undefined : leadFilters.heat === 'hot',
+        assignedTo: leadFilters.assignedTo || undefined,
+        utm: leadFilters.utm,
+        page: leadPage,
+        limit: 20,
+      }),
     placeholderData: keepPreviousData,
+    enabled: !invalidDateRange,
+  })
+
+  const utmOptionsQuery = useQuery({
+    queryKey: ['crm', 'lead-utm-options'],
+    queryFn: listLeadUtmOptions,
+    staleTime: 60_000,
+  })
+
+  const assigneesQuery = useQuery({
+    queryKey: ['crm', 'assignees'],
+    queryFn: listCrmAssignees,
+    staleTime: 60_000,
   })
 
   const opportunitiesQuery = useQuery({
@@ -124,6 +221,24 @@ export function CrmPage() {
     placeholderData: keepPreviousData,
     enabled: tab === 'opportunity',
   })
+
+  const updateLeadFilters = (patch: Partial<LeadFilters>) => {
+    setLeadFilters((current) => ({ ...current, ...patch }))
+    setLeadPage(1)
+  }
+
+  const updateLeadUtmFilter = (field: LeadUtmField, value: string) => {
+    setLeadFilters((current) => ({
+      ...current,
+      utm: { ...current.utm, [field]: value || undefined },
+    }))
+    setLeadPage(1)
+  }
+
+  const resetLeadFilters = () => {
+    setLeadFilters({ ...EMPTY_LEAD_FILTERS })
+    setLeadPage(1)
+  }
 
   return (
     <div className="page-stack">
@@ -168,6 +283,15 @@ export function CrmPage() {
           page={leadPage}
           onPageChange={setLeadPage}
           canManage={canManage}
+          filters={leadFilters}
+          assignees={assigneesQuery.data ?? []}
+          utmOptions={utmOptionsQuery.data}
+          utmOptionsLoading={utmOptionsQuery.isLoading}
+          hasActiveFilters={hasActiveLeadFilters}
+          invalidDateRange={invalidDateRange}
+          onFiltersChange={updateLeadFilters}
+          onUtmFilterChange={updateLeadUtmFilter}
+          onResetFilters={resetLeadFilters}
         />
       ) : (
         <OpportunityView
@@ -194,12 +318,35 @@ function FreshLeadsView({
   page,
   onPageChange,
   canManage,
+  filters,
+  assignees,
+  utmOptions,
+  utmOptionsLoading,
+  hasActiveFilters,
+  invalidDateRange,
+  onFiltersChange,
+  onUtmFilterChange,
+  onResetFilters,
 }: {
   query: UseQueryResult<Paginated<FreshLead>>
   page: number
   onPageChange: (page: number) => void
   canManage: boolean
+  filters: LeadFilters
+  assignees: CrmAssignee[]
+  utmOptions: LeadUtmOptions | undefined
+  utmOptionsLoading: boolean
+  hasActiveFilters: boolean
+  invalidDateRange: boolean
+  onFiltersChange: (patch: Partial<LeadFilters>) => void
+  onUtmFilterChange: (field: LeadUtmField, value: string) => void
+  onResetFilters: () => void
 }) {
+  const activeUtmCount = Object.values(filters.utm).filter(Boolean).length
+  const utmOptionCount = utmOptions
+    ? Object.values(utmOptions).reduce((total, values) => total + values.length, 0)
+    : 0
+
   return (
     <section className="panel crm-panel">
       <div className="crm-section-header">
@@ -224,31 +371,185 @@ function FreshLeadsView({
         </div>
       </div>
 
-      {query.isError ? <div className="form-alert">{errorMessage(query.error)}</div> : null}
-
-      {query.isLoading ? (
-        <div className="panel-loading">
-          <Spinner />
-        </div>
-      ) : query.data?.data.length ? (
-        <>
-          <div className="crm-lead-grid">
-            {query.data.data.map((lead) => (
-              <FreshLeadCard lead={lead} key={lead.id} canManage={canManage} />
-            ))}
-          </div>
-          <Pagination
-            meta={{ ...query.data.meta, page }}
-            onPageChange={onPageChange}
+      <div className="crm-filterbar">
+        <div className="crm-filter-search-row">
+          <SearchInput
+            placeholder="Search name, phone, email, destination, source, UTM or campaign…"
+            value={filters.search}
+            onChange={(event) => onFiltersChange({ search: event.target.value })}
+            aria-label="Search leads"
           />
-        </>
-      ) : (
-        <EmptyState
-          icon={<UsersRound size={22} />}
-          title="No fresh leads yet"
-          description="Leads posted to the public intake API will appear here automatically."
-        />
-      )}
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<RotateCcw size={13} />}
+            onClick={onResetFilters}
+            disabled={!hasActiveFilters}
+          >
+            Reset
+          </Button>
+        </div>
+
+        <div className="crm-filter-grid">
+          <label className="crm-filter-field">
+            <span>Created from</span>
+            <input
+              className="input crm-filter-input"
+              type="datetime-local"
+              value={filters.from}
+              max={filters.to || undefined}
+              onChange={(event) => onFiltersChange({ from: event.target.value })}
+            />
+          </label>
+          <label className="crm-filter-field">
+            <span>Created to</span>
+            <input
+              className="input crm-filter-input"
+              type="datetime-local"
+              value={filters.to}
+              min={filters.from || undefined}
+              onChange={(event) => onFiltersChange({ to: event.target.value })}
+            />
+          </label>
+          <label className="crm-filter-field">
+            <span>Status</span>
+            <select
+              className="select crm-filter-input"
+              value={filters.status}
+              onChange={(event) =>
+                onFiltersChange({ status: event.target.value as LeadStatus | '' })
+              }
+            >
+              <option value="">All statuses</option>
+              {LEAD_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {LEAD_STATUS_LABELS[status]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="crm-filter-field">
+            <span>Lead temperature</span>
+            <select
+              className="select crm-filter-input"
+              value={filters.heat}
+              onChange={(event) =>
+                onFiltersChange({ heat: event.target.value as LeadHeatFilter })
+              }
+            >
+              <option value="">All leads</option>
+              <option value="hot">Hot leads</option>
+              <option value="not_hot">Not hot</option>
+            </select>
+          </label>
+          <label className="crm-filter-field">
+            <span>Assigned to</span>
+            <select
+              className="select crm-filter-input"
+              value={filters.assignedTo}
+              onChange={(event) => onFiltersChange({ assignedTo: event.target.value })}
+            >
+              <option value="">Any assignee</option>
+              <option value="unassigned">Unassigned</option>
+              {assignees.map((assignee) => (
+                <option key={assignee.id} value={assignee.id}>
+                  {assignee.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <details className="crm-utm-filter-panel">
+          <summary>
+            <ChevronDown size={13} className="crm-utm-chevron" />
+            <span>UTM attribution filters</span>
+            {activeUtmCount ? (
+              <span className="crm-filter-count">{activeUtmCount}</span>
+            ) : null}
+            <span className="crm-utm-option-count">
+              {utmOptionsLoading
+                ? 'Loading stored values…'
+                : `${utmOptionCount} stored value${utmOptionCount === 1 ? '' : 's'}`}
+            </span>
+          </summary>
+          <div className="crm-utm-filter-grid">
+            {UTM_FIELDS.map((field) => {
+              const storedValues = utmOptions?.[field.key] ?? []
+              const selectedValue = filters.utm[field.key]
+              const visibleValues =
+                selectedValue && !storedValues.includes(selectedValue)
+                  ? [selectedValue, ...storedValues]
+                  : storedValues
+
+              return (
+                <label className="crm-filter-field" key={field.key}>
+                  <span>{field.label}</span>
+                  <select
+                    className="select crm-filter-input"
+                    value={selectedValue ?? ''}
+                    onChange={(event) =>
+                      onUtmFilterChange(field.key, event.target.value)
+                    }
+                    aria-label={`Filter by ${field.label}`}
+                  >
+                    <option value="">Any {field.label.toLowerCase()}</option>
+                    {visibleValues.map((value) => (
+                      <option key={value} value={value}>
+                        {value}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )
+            })}
+          </div>
+        </details>
+
+        {hasActiveFilters && !invalidDateRange && query.data ? (
+          <p className="crm-filter-result" aria-live="polite">
+            Showing <strong>{query.data.meta.total}</strong>{' '}
+            {query.data.meta.total === 1 ? 'matching lead' : 'matching leads'}.
+          </p>
+        ) : null}
+      </div>
+
+      {invalidDateRange ? (
+        <div className="form-alert">
+          The “Created to” date must be on or after the “Created from” date.
+        </div>
+      ) : query.isError ? (
+        <div className="form-alert">{errorMessage(query.error)}</div>
+      ) : null}
+
+      {!invalidDateRange &&
+        (query.isLoading ? (
+          <div className="panel-loading">
+            <Spinner />
+          </div>
+        ) : query.data?.data.length ? (
+          <>
+            <div className="crm-lead-grid">
+              {query.data.data.map((lead) => (
+                <FreshLeadCard lead={lead} key={lead.id} canManage={canManage} />
+              ))}
+            </div>
+            <Pagination
+              meta={{ ...query.data.meta, page }}
+              onPageChange={onPageChange}
+            />
+          </>
+        ) : (
+          <EmptyState
+            icon={<UsersRound size={22} />}
+            title={hasActiveFilters ? 'No leads match these filters' : 'No fresh leads yet'}
+            description={
+              hasActiveFilters
+                ? 'Try a broader search term, adjust the dates, or reset the filters.'
+                : 'Leads posted to the public intake API will appear here automatically.'
+            }
+          />
+        ))}
     </section>
   )
 }

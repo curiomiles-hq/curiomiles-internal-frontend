@@ -214,6 +214,10 @@ export interface LeadUtmSource {
   campaignType: string
 }
 
+export type LeadUtmField = keyof LeadUtmSource
+export type LeadUtmFilters = Partial<Record<LeadUtmField, string>>
+export type LeadUtmOptions = Record<LeadUtmField, string[]>
+
 export type LeadStatus = 'fresh' | 'follow_up' | 'lost' | 'won' | 'unassigned'
 export type LeadAgeStage = 'fresh' | 'warm' | 'aging' | 'stale' | 'cold'
 export type LeadActivityChannel = 'call' | 'email' | 'whatsapp' | 'meeting' | 'other'
@@ -291,6 +295,16 @@ export interface CrmAssignee {
   id: string
   name: string
   email: string
+}
+
+export interface FreshLeadListParams extends PageParams {
+  q?: string
+  from?: string
+  to?: string
+  status?: LeadStatus
+  isHot?: boolean
+  assignedTo?: string
+  utm?: LeadUtmFilters
 }
 
 export interface UpdateFreshLeadInput {

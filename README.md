@@ -42,8 +42,12 @@ marked as planned.
 The CRM screen has two tabs:
 
 - **Fresh Leads** — every lead received by `POST /api/v1/crm/leads`, showing its
-  UUID, contact details, source, and complete UTM/ad attribution. Phone and email
-  can be copied directly, and assigned leads can start an opportunity.
+  UUID, contact details, source, and complete UTM/ad attribution. A filter bar
+  searches all lead, source, and UTM fields and filters by created date-time,
+  status, hot state, and assignee. An expandable UTM section exposes all 11
+  UTM/ad/campaign fields as dropdowns populated with the distinct values stored
+  in the database. Phone and email can be copied directly, and assigned leads can
+  start an opportunity.
 - **Create Opportunity** — creates a pipeline opportunity with contact,
   destination, estimated value, stage, and notes, alongside recent
   opportunities. This tab is shown only to users with `internal.crm.manage`.

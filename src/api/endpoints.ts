@@ -22,11 +22,13 @@ import type {
   Designation,
   DesignationListParams,
   FreshLead,
+  FreshLeadListParams,
   GroupListParams,
   InternalGroup,
   InternalRole,
   InternalUser,
   InternalUserDetail,
+  LeadUtmOptions,
   Opportunity,
   Paginated,
   PermissionCatalogItem,
@@ -327,13 +329,26 @@ export async function listAllGroups(): Promise<InternalGroup[]> {
 
 // CRM ----------------------------------------------------------------------
 
-export function listFreshLeads(params: {
-  page?: number
-  limit?: number
-}): Promise<Paginated<FreshLead>> {
+export function listFreshLeads(
+  params: FreshLeadListParams,
+): Promise<Paginated<FreshLead>> {
   return apiRequest('/internal/crm/leads', {
-    query: { page: params.page, limit: params.limit },
+    query: {
+      q: params.q,
+      from: params.from,
+      to: params.to,
+      status: params.status,
+      isHot: params.isHot,
+      assignedTo: params.assignedTo,
+      ...params.utm,
+      page: params.page,
+      limit: params.limit,
+    },
   })
+}
+
+export async function listLeadUtmOptions(): Promise<LeadUtmOptions> {
+  return getData<LeadUtmOptions>('/internal/crm/leads/utm-options')
 }
 
 export async function getFreshLead(id: string): Promise<FreshLead> {
