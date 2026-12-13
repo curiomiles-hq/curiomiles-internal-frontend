@@ -12,6 +12,7 @@ single-page app that talks to the Curiomiles backend at `/api/v1`.
 | CRM                   | `/crm`            | `internal.crm.read` (create opportunity: `.manage`) |
 | Sales Performance     | `/spd`            | `internal.crm.read` (manage actions: `.manage`)  |
 | Trip Catalogue        | `/trips`          | `internal.trips.read` (edit: `.manage`)          |
+| Service Inventory     | `/service-inventory` | `internal.services.read` (edit: `.manage`)    |
 | Internal users        | `/access/users`   | `internal.users.read`                            |
 | Departments           | `/access/departments` | `internal.departments.read`                  |
 | Designations          | `/access/designations` | `internal.designations.read`                |
@@ -35,9 +36,10 @@ The destinations page has two views:
   subregion are derived from the selected country.
 
 The overview also shows the full internal-platform roadmap: Destination
-Management System, CRM, Sales Performance Dashboard, Trip Catalogue, and Team &
-Access are live, with CMS, bookings, itineraries, suppliers, finance, analytics,
-marketing, support, and integrations marked as planned.
+Management System, CRM, Sales Performance Dashboard, Trip Catalogue, Service
+Inventory, and Team & Access are live, with CMS, bookings, itineraries,
+suppliers, finance, analytics, marketing, support, and integrations marked as
+planned.
 
 The Trip Catalogue editor includes Media, Vibe Meter, Reviews/Captain/FAQ, and a
 full Preview/Publish step. Media Library, Review Management, and Trip Captain
@@ -95,15 +97,20 @@ The **Trip Catalogue** page (`/trips`) lists trip products and opens an
 eight-step editor:
 
 1. **Product Detail** — server-generated UUID product ID, operated-by, title,
-   slug, summary, description, visibility, lifecycle, and publish version.
+   slug, summary, description, visibility, lifecycle, publish version, and a
+   Notion-style **Content Block** powered by Editor.js (headings, paragraphs,
+   lists, checklists, quotes, and dividers).
 2. **Trip Setup** — product ID, trip code, trip type, departure mode, and
    multiple DMS city destinations with one primary destination plus start/end
    destination and start/end point fields.
 3. **Itinerary** — choose starts-on-Day-1, starts-with-overnight-journey, or
    ends-with-overnight-journey mode; set regular day count; edit day title,
-   overnight location, and description. Each day reserves Stay, Transfer,
-   Activity, and Meals component slots; their detailed definitions are pending
-   the next specification.
+   overnight location, and description. Each day accepts ordered Stay, Transfer,
+   Activity, and Meal components. Stays and activities load from Service
+   Inventory; transfers record start/end destinations, travel time in minutes,
+   and a roadways/waterways/airways mode; the Add meal form uses checkboxes so
+   any or all meals are saved as one component. Components can be reordered or
+   moved first, and multiple can be added in a row.
 4. **Inclusions & Exclusions** — add and remove numbered inclusion/exclusion
    items.
 5. **Media** — desktop and mobile hero image fields with previews. Direct image
@@ -122,12 +129,35 @@ before Continue, and requires confirmation of earlier sections before publishing
 Catalogue management requires `internal.trips.manage`; read access uses
 `internal.trips.read`.
 
+### Service Inventory
+
+The **Service Inventory** page (`/service-inventory`) is the onboarding and
+management surface for bookable components:
+
+- **Stays** — property type, star rating, check-in/out, Enter-to-add amenity
+  chips, breakfast/lunch/dinner meal checkboxes, and multiple picture URLs with
+  previews.
+- **Vehicles** — vehicle type (including bike), model, seats, driver, AC, and
+  multiple picture URLs with previews.
+- **Activities** — category, duration, difficulty, participant limits,
+  inclusions, and multiple picture URLs with previews.
+
+Each tab has search plus destination-dropdown, type-detail, media, and
+active/inactive filters. List rows show the first uploaded picture as a
+thumbnail, falling back to the type icon when a record has no pictures. Onboard
+and edit forms share search for a required DMS destination plus supplier,
+description, and status.
+Service inventory does not record price, currency, or rate unit. Viewing
+requires `internal.services.read`; onboarding and edits require
+`internal.services.manage`.
+
 Seed demo leads, opportunities, assignments, won leads, and bookings from the
 backend repository:
 
 ```bash
 npm run seed:crm-sample
 npm run seed:spd-sample
+npm run seed:service-inventory
 ```
 
 The navigation sidebar stays as an icon-only rail by default, expands fully on

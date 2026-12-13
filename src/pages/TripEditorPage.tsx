@@ -27,6 +27,7 @@ import type {
   TripVisibility,
 } from '../api/types'
 import { DestinationStep } from '../components/trips/DestinationStep'
+import { ContentBlockEditor } from '../components/trips/ContentBlockEditor'
 import { ItineraryStep } from '../components/trips/ItineraryStep'
 import { MediaStep } from '../components/trips/MediaStep'
 import { ReviewsFaqStep } from '../components/trips/ReviewsFaqStep'
@@ -121,6 +122,7 @@ function emptyForm(): TripFormState {
     reviews: [],
     tripCaptain: { ...EMPTY_CAPTAIN },
     faqs: [],
+    content: { time: null, version: '', blocks: [] },
   }
 }
 
@@ -145,7 +147,7 @@ function formFromTrip(trip: Trip): TripFormState {
     itineraryMode: trip.itineraryMode,
     durationDays: trip.durationDays,
     days: trip.itinerary.length
-      ? trip.itinerary
+      ? trip.itinerary.map((day) => ({ ...day, components: day.components ?? [] }))
       : buildItineraryDays(trip.itineraryMode, trip.durationDays, []),
     inclusions: trip.inclusions,
     exclusions: trip.exclusions,
@@ -168,6 +170,7 @@ function formFromTrip(trip: Trip): TripFormState {
     reviews: trip.reviews ?? [],
     tripCaptain: trip.tripCaptain ?? { ...EMPTY_CAPTAIN },
     faqs: trip.faqs ?? [],
+    content: trip.content ?? { time: null, version: '', blocks: [] },
   }
 }
 
@@ -201,6 +204,7 @@ function payloadFromForm(form: TripFormState): CreateTripInput {
       title: day.title.trim(),
       overnightIn: day.overnightIn.trim(),
       description: day.description.trim(),
+      components: day.components,
     })),
     inclusions: form.inclusions,
     exclusions: form.exclusions,
@@ -212,6 +216,7 @@ function payloadFromForm(form: TripFormState): CreateTripInput {
         ? form.tripCaptain
         : null,
     faqs: form.faqs,
+    content: form.content,
   }
 }
 
@@ -578,6 +583,22 @@ function TripEditorForm({ initialTrip }: { initialTrip?: Trip }) {
               />
             </Field>
 
+            <section className="trip-content-block">
+              <div className="crm-section-header">
+                <div>
+                  <h2>Content Block</h2>
+                  <p>
+                    Write the long-form trip content with headings, lists, checklists, quotes, and
+                    dividers.
+                  </p>
+                </div>
+              </div>
+              <ContentBlockEditor
+                value={form.content}
+                onChange={(content) => updateForm({ content })}
+              />
+            </section>
+
             <div className="form-grid three-columns">
               <Field label="Visibility" htmlFor="trip-visibility">
                 <select
@@ -712,6 +733,7 @@ function TripEditorForm({ initialTrip }: { initialTrip?: Trip }) {
             mode={form.itineraryMode}
             durationDays={form.durationDays}
             days={form.days}
+            destinations={form.destinations}
             errors={errors}
             onModeChange={handleModeChange}
             onDurationChange={handleDurationChange}

@@ -381,6 +381,58 @@ export type TripItineraryMode =
   | 'starts_with_overnight_journey'
   | 'ends_with_overnight_journey'
 export type TripDayKind = 'start' | 'day' | 'end'
+export type TripDayComponentType = 'stay' | 'transfer' | 'activity' | 'meal'
+export type TripTransferMode = 'roadways' | 'waterways' | 'airways'
+export type TripMeal = 'breakfast' | 'lunch' | 'dinner'
+
+export interface TripStayComponent {
+  id: string
+  type: 'stay'
+  serviceId: string | null
+  name: string
+}
+
+export interface TripTransferComponent {
+  id: string
+  type: 'transfer'
+  fromDestinationId: string
+  toDestinationId: string
+  travelTimeMinutes: number
+  mode: TripTransferMode
+}
+
+export interface TripActivityComponent {
+  id: string
+  type: 'activity'
+  serviceId: string | null
+  name: string
+}
+
+export interface TripMealComponent {
+  id: string
+  type: 'meal'
+  meals: TripMeal[]
+  title: string
+}
+
+export type TripDayComponent =
+  | TripStayComponent
+  | TripTransferComponent
+  | TripActivityComponent
+  | TripMealComponent
+
+export type TripDayComponentInput =
+  | { id?: string; type: 'stay'; serviceId?: string | null; name: string }
+  | {
+      id?: string
+      type: 'transfer'
+      fromDestinationId: string
+      toDestinationId: string
+      travelTimeMinutes: number
+      mode: TripTransferMode
+    }
+  | { id?: string; type: 'activity'; serviceId?: string | null; name: string }
+  | { id?: string; type: 'meal'; meals: TripMeal[]; title?: string }
 
 export interface TripDestination {
   cityId: string
@@ -400,6 +452,7 @@ export interface TripItineraryDay {
   title: string
   overnightIn: string
   description: string
+  components: TripDayComponent[]
 }
 
 export interface TripHeroMedia {
@@ -442,6 +495,18 @@ export interface TripFaq {
   answer: string
 }
 
+export interface TripContentBlock {
+  id: string
+  type: string
+  data: Record<string, unknown>
+}
+
+export interface TripContent {
+  time: number | null
+  version: string
+  blocks: TripContentBlock[]
+}
+
 export interface Trip {
   productId: string
   operatedBy: TripOperatedBy
@@ -470,6 +535,7 @@ export interface Trip {
   reviews: TripReview[]
   tripCaptain: TripCaptain | null
   faqs: TripFaq[]
+  content: TripContent
   createdAt: string
   updatedAt: string
 }
@@ -492,6 +558,7 @@ export interface TripItineraryDayInput {
   title?: string
   overnightIn?: string
   description?: string
+  components?: TripDayComponentInput[]
 }
 
 export interface CreateTripInput {
@@ -521,9 +588,119 @@ export interface CreateTripInput {
   reviews?: Array<Omit<TripReview, 'id'> & { id?: string }>
   tripCaptain?: TripCaptain | null
   faqs?: Array<Omit<TripFaq, 'id'> & { id?: string }>
+  content?: TripContent
 }
 
 export type UpdateTripInput = Partial<CreateTripInput>
+
+export type ServiceInventoryType = 'stay' | 'vehicle' | 'activity'
+export type ServiceInventoryStatus = 'active' | 'inactive'
+export type StayPropertyType =
+  | 'hotel'
+  | 'resort'
+  | 'villa'
+  | 'homestay'
+  | 'apartment'
+  | 'guesthouse'
+  | 'other'
+export type StayMeal = 'breakfast' | 'lunch' | 'dinner'
+export type VehicleType = 'car' | 'suv' | 'van' | 'coach' | 'bus' | 'bike' | 'other'
+export type ActivityCategory =
+  | 'sightseeing'
+  | 'adventure'
+  | 'culture'
+  | 'food'
+  | 'wellness'
+  | 'water'
+  | 'wildlife'
+  | 'other'
+export type ActivityDifficulty = 'easy' | 'moderate' | 'challenging'
+
+export interface ServiceDestination {
+  cityId: string
+  name: string
+  countryId: string
+  countryName: string
+  regionId: string
+  regionName: string
+}
+
+export interface StayDetails {
+  propertyType: StayPropertyType
+  starRating: number | null
+  checkInTime: string
+  checkOutTime: string
+  amenities: string[]
+  meals: StayMeal[]
+  images: string[]
+}
+
+export interface VehicleDetails {
+  vehicleType: VehicleType
+  model: string
+  seatCapacity: number | null
+  driverIncluded: boolean
+  airConditioned: boolean
+  images: string[]
+}
+
+export interface ActivityDetails {
+  category: ActivityCategory
+  durationHours: number | null
+  difficulty: ActivityDifficulty
+  minParticipants: number
+  maxParticipants: number | null
+  inclusions: string[]
+  images: string[]
+}
+
+export interface ServiceInventory {
+  id: string
+  type: ServiceInventoryType
+  name: string
+  supplierName: string
+  destination: ServiceDestination | null
+  description: string
+  status: ServiceInventoryStatus
+  stayDetails: StayDetails | null
+  vehicleDetails: VehicleDetails | null
+  activityDetails: ActivityDetails | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type ServiceInventoryMediaFilter = 'with_media' | 'without_media'
+
+export interface ServiceInventoryDestinationOption {
+  cityId: string
+  name: string
+  countryName: string
+}
+
+export interface ServiceInventoryListParams extends PageParams {
+  q?: string
+  type?: ServiceInventoryType
+  status?: ServiceInventoryStatus
+  destinationId?: string
+  propertyType?: StayPropertyType
+  vehicleType?: VehicleType
+  activityCategory?: ActivityCategory
+  media?: ServiceInventoryMediaFilter
+}
+
+export interface CreateServiceInventoryInput {
+  type: ServiceInventoryType
+  name: string
+  supplierName: string
+  destination: { cityId: string }
+  description?: string
+  status?: ServiceInventoryStatus
+  stayDetails?: StayDetails
+  vehicleDetails?: VehicleDetails
+  activityDetails?: ActivityDetails
+}
+
+export type UpdateServiceInventoryInput = Partial<Omit<CreateServiceInventoryInput, 'type'>>
 
 export type OpportunityStage = 'new' | 'qualified' | 'proposal' | 'won' | 'lost'
 

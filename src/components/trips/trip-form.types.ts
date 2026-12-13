@@ -1,5 +1,6 @@
 import type {
   TripCaptain,
+  TripContent,
   TripDepartureMode,
   TripDestination,
   TripFaq,
@@ -41,4 +42,5 @@ export interface TripFormState {
   reviews: TripReview[]
   tripCaptain: TripCaptain
   faqs: TripFaq[]
+  content: TripContent
 }

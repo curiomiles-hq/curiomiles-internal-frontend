@@ -1,10 +1,15 @@
 import type {
+  TripDayComponent,
+  TripDayComponentType,
   TripDayKind,
   TripDepartureMode,
+  TripDestination,
   TripItineraryDay,
   TripItineraryMode,
   TripLifecycle,
+  TripMeal,
   TripOperatedBy,
+  TripTransferMode,
   TripType,
   TripVisibility,
 } from '../api/types'
@@ -71,6 +76,60 @@ export function tripDayLabel(day: Pick<TripItineraryDay, 'kind' | 'dayNumber'>):
   return `Day ${day.dayNumber ?? 1}`
 }
 
+export const TRIP_DAY_COMPONENT_LABELS: Record<TripDayComponentType, string> = {
+  stay: 'Stay',
+  transfer: 'Transfer',
+  activity: 'Activity',
+  meal: 'Meal',
+}
+
+export const TRIP_TRANSFER_MODE_LABELS: Record<TripTransferMode, string> = {
+  roadways: 'Roadways',
+  waterways: 'Waterways',
+  airways: 'Airways',
+}
+
+export const TRIP_MEAL_LABELS: Record<TripMeal, string> = {
+  breakfast: 'Breakfast',
+  lunch: 'Lunch',
+  dinner: 'Dinner',
+}
+
+export function formatTravelTime(minutes: number): string {
+  const hours = Math.floor(minutes / 60)
+  const remainder = minutes % 60
+  if (hours && remainder) {
+    return `${hours}h ${remainder}m`
+  }
+  if (hours) {
+    return `${hours}h`
+  }
+  return `${remainder}m`
+}
+
+export function tripComponentSummary(
+  component: TripDayComponent,
+  destinations: TripDestination[],
+): string {
+  if (component.type === 'stay') {
+    return `Stay · ${component.name}`
+  }
+  if (component.type === 'activity') {
+    return `Activity · ${component.name}`
+  }
+  if (component.type === 'meal') {
+    const meals = component.meals.map((meal) => TRIP_MEAL_LABELS[meal]).join(' · ')
+    return `Meals · ${meals}${component.title ? ` · ${component.title}` : ''}`
+  }
+  const from =
+    destinations.find((destination) => destination.cityId === component.fromDestinationId)?.name ??
+    component.fromDestinationId
+  const to =
+    destinations.find((destination) => destination.cityId === component.toDestinationId)?.name ??
+    component.toDestinationId
+  return `Transfer · ${from} → ${to} · ${formatTravelTime(component.travelTimeMinutes)} · ${TRIP_TRANSFER_MODE_LABELS[component.mode]}`
+}
+
 export function slugifyTripTitle(value: string): string {
   return value
     .trim()
@@ -106,6 +165,7 @@ export function buildItineraryDays(
         title: '',
         overnightIn: '',
         description: '',
+        components: [],
       }
     )
   })
