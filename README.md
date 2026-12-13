@@ -341,9 +341,14 @@ src/
 ## Production checklist
 
 - Build with `npm run build`; deploy only `dist/`.
+- On Vercel, the included `vercel.json` rewrites non-file routes to
+  `/index.html` so BrowserRouter deep links such as `/login` resolve.
+- Set `VITE_API_BASE_URL` at build time to the deployed backend's `/api/v1`
+  URL, or proxy `/api` to the backend over HTTPS. Relative `/api/v1` calls
+  only work with a dev proxy or a production proxy.
 - Terminate TLS at the static host or reverse proxy.
-- Proxy `/api` to the backend over HTTPS and keep the backend's `CORS_ORIGIN`
-  limited to the deployed frontend origin(s).
+- Keep the backend's `CORS_ORIGIN` limited to the deployed frontend
+  origin(s).
 - Configure the Google OAuth client's authorized origins for the production
   hostname.
 - Add authentication/authorization to the backend's custom reference write
