@@ -222,6 +222,50 @@ export type LeadStatus = 'fresh' | 'follow_up' | 'lost' | 'won' | 'unassigned'
 export type LeadAgeStage = 'fresh' | 'warm' | 'aging' | 'stale' | 'cold'
 export type LeadActivityChannel = 'call' | 'email' | 'whatsapp' | 'meeting' | 'other'
 export type LeadBookingKind = 'trip' | 'service'
+export type BookingAddOnService =
+  | 'single_room_sharing'
+  | 'double_room_sharing'
+  | 'visa'
+  | 'travel_insurance'
+  | 'early_check_in'
+  | 'other'
+export type BookingDeductibleService = 'base_package'
+
+export interface BookingPrimaryTraveller {
+  name: string
+  email: string
+  mobileCountryCode: string
+  mobileNumber: string
+  whatsappNumber: string
+}
+
+export interface BookingPricing {
+  lineId: string | null
+  label: string
+  costToUs: number | null
+  baseCost: number | null
+  slashedCost: number | null
+  cost: number | null
+}
+
+export interface BookingAddOn {
+  id: string
+  service: BookingAddOnService
+  travellers: number
+  costToUsPerPerson: number | null
+  sellingAmountPerPerson: number | null
+  discountPerPerson: number | null
+  notes: string
+}
+
+export interface BookingDeductible {
+  id: string
+  service: BookingDeductibleService
+  travellers: number
+  sellingPricePerPerson: number | null
+  costToUsPerPerson: number | null
+  notes: string
+}
 
 export interface LeadAgeInfo {
   stage: LeadAgeStage
@@ -273,6 +317,11 @@ export interface LeadBooking {
   serviceDate: string | null
   amount: number | null
   notes: string
+  primaryTraveller: BookingPrimaryTraveller | null
+  pricing: BookingPricing | null
+  discountPerPerson: number | null
+  addOns: BookingAddOn[]
+  deductibles: BookingDeductible[]
   createdBy: { userId: string; name: string }
   createdAt: string
 }
@@ -373,6 +422,11 @@ export interface AddLeadBookingInput {
   serviceDate?: string | null
   amount?: number | null
   notes?: string
+  primaryTraveller?: BookingPrimaryTraveller | null
+  pricing?: BookingPricing | null
+  discountPerPerson?: number | null
+  addOns?: BookingAddOn[]
+  deductibles?: BookingDeductible[]
 }
 
 export type TripOperatedBy = 'in_house' | 'partner'

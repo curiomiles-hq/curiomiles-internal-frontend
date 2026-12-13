@@ -34,7 +34,6 @@ import {
   createOpportunity,
   getFreshLead,
   listCrmAssignees,
-  listTripBatches,
   updateFreshLead,
 } from '../api/endpoints'
 import type {
@@ -43,17 +42,14 @@ import type {
   AddLeadNoteInput,
   FreshLead,
   LeadActivityChannel,
-  LeadBookingKind,
   LeadStatus,
   LeadUtmSource,
   OpportunityStage,
-  Trip,
-  TripBatch,
   UpdateFreshLeadInput,
 } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { PERMISSIONS } from '../auth/permissions'
-import { TripPicker } from '../components/trips/TripPicker'
+import { BookingForm } from '../components/bookings/BookingForm'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -71,7 +67,6 @@ import {
   isHttpUrl,
 } from '../utils/crm'
 import { formatDateTime } from '../utils/format'
-import { formatTripBatchRange } from '../utils/trips'
 
 type LeadTab = 'info' | 'activity' | 'notes' | 'booking'
 
@@ -1017,89 +1012,11 @@ function BookingTab({
   canManage: boolean
   onAddBooking: (input: AddLeadBookingInput) => Promise<FreshLead>
 }) {
-  const [kind, setKind] = useState<LeadBookingKind>('trip')
-  const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null)
-  const [selectedBatchId, setSelectedBatchId] = useState('')
-  const batchesQuery = useQuery({
-    queryKey: ['trip-batches', selectedTrip?.productId, 'booking'],
-    queryFn: () => listTripBatches(selectedTrip?.productId ?? ''),
-    enabled: Boolean(selectedTrip),
-  })
-  const batches: TripBatch[] = batchesQuery.data ?? []
-  const selectedBatch =
-    batches.find((batch) => batch.id === selectedBatchId) ?? batches[0] ?? null
-  const hasBatches = batches.length > 0
-  const batchDatesPending = Boolean(selectedTrip) && batchesQuery.isLoading
+  const [formVersion, setFormVersion] = useState(0)
   const mutation = useMutation({
     mutationFn: (input: AddLeadBookingInput) => onAddBooking(input),
-    onSuccess: () => {
-      reset()
-      setSelectedTrip(null)
-    },
+    onSuccess: () => setFormVersion((version) => version + 1),
   })
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    setValue,
-    formState: { errors },
-  } = useForm<BookingFormValues>({
-    resolver: zodResolver(bookingSchema),
-    defaultValues: {
-      title: '',
-      destination: lead.leadInfo.destination,
-      travellers: '',
-      startDate: '',
-      endDate: '',
-      serviceType: '',
-      serviceDate: '',
-      amount: '',
-      notes: '',
-    },
-  })
-
-  const submit = (values: BookingFormValues) => {
-    mutation.mutate({
-      kind,
-      tripId: kind === 'trip' ? selectedTrip?.productId ?? null : null,
-      title: values.title,
-      destination: values.destination,
-      travellers:
-        kind === 'trip' && values.travellers ? Number(values.travellers) : null,
-      startDate:
-        kind === 'trip'
-          ? hasBatches
-            ? selectedBatch?.startDate ?? null
-            : values.startDate || null
-          : null,
-      endDate:
-        kind === 'trip'
-          ? hasBatches
-            ? selectedBatch?.endDate ?? null
-            : values.endDate || null
-          : null,
-      serviceType: kind === 'service' ? values.serviceType || null : null,
-      serviceDate: kind === 'service' ? values.serviceDate || null : null,
-      amount: values.amount ? Number(values.amount) : null,
-      notes: values.notes,
-    })
-  }
-
-  const selectTrip = (trip: Trip | null) => {
-    setSelectedTrip(trip)
-    setSelectedBatchId('')
-    if (trip) {
-      setValue('title', trip.title, { shouldValidate: true, shouldDirty: true })
-      const primaryDestination = trip.destinations.find((destination) => destination.isPrimary)
-      if (primaryDestination) {
-        setValue('destination', primaryDestination.name, {
-          shouldValidate: true,
-          shouldDirty: true,
-        })
-      }
-    }
-  }
 
   return (
     <div className="lead-tab-stack">
@@ -1114,166 +1031,14 @@ function BookingTab({
           </span>
         </div>
 
-        <div className="view-switch booking-kind-switch" aria-label="Booking type">
-          <button
-            type="button"
-            className={`view-switch-btn${kind === 'trip' ? ' is-active' : ''}`}
-            aria-pressed={kind === 'trip'}
-            onClick={() => setKind('trip')}
-          >
-            <Plane size={14} />
-            Book a Trip
-          </button>
-          <button
-            type="button"
-            className={`view-switch-btn${kind === 'service' ? ' is-active' : ''}`}
-            aria-pressed={kind === 'service'}
-            onClick={() => setKind('service')}
-          >
-            <CalendarDays size={14} />
-            Book Services
-          </button>
-        </div>
-
-        <form className="form-stack" onSubmit={handleSubmit(submit)}>
-          {mutation.isError ? (
-            <div className="form-alert">{errorMessage(mutation.error)}</div>
-          ) : null}
-          {kind === 'trip' ? (
-            <TripPicker
-              selected={selectedTrip}
-              onSelect={selectTrip}
-              label="Map to trip (optional)"
-            />
-          ) : null}
-          <div className="form-grid two-columns">
-            <Field
-              label={kind === 'trip' ? 'Trip name' : 'Service booking name'}
-              htmlFor="booking-title"
-              error={errors.title?.message}
-              required
-            >
-              <input id="booking-title" className="input" {...register('title')} />
-            </Field>
-            <Field label="Destination" htmlFor="booking-destination">
-              <input
-                id="booking-destination"
-                className="input"
-                {...register('destination')}
-              />
-            </Field>
-          </div>
-
-          {kind === 'trip' ? (
-            <div className={`form-grid ${hasBatches ? 'two-columns' : 'three-columns'}`}>
-              <Field label="Travellers" htmlFor="booking-travellers">
-                <input
-                  id="booking-travellers"
-                  className="input"
-                  inputMode="numeric"
-                  {...register('travellers')}
-                />
-              </Field>
-              {hasBatches ? (
-                <Field label="Departure batch" htmlFor="booking-batch">
-                  <select
-                    id="booking-batch"
-                    className="select"
-                    value={selectedBatch?.id ?? ''}
-                    onChange={(event) => setSelectedBatchId(event.target.value)}
-                  >
-                    {batches.map((batch) => (
-                      <option value={batch.id} key={batch.id}>
-                        {formatTripBatchRange(batch)}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              ) : (
-                <>
-                  <Field label="Start date" htmlFor="booking-start">
-                    <input
-                      id="booking-start"
-                      className="input"
-                      type="date"
-                      {...register('startDate')}
-                    />
-                  </Field>
-                  <Field label="End date" htmlFor="booking-end">
-                    <input
-                      id="booking-end"
-                      className="input"
-                      type="date"
-                      {...register('endDate')}
-                    />
-                  </Field>
-                </>
-              )}
-            </div>
-          ) : (
-            <div className="form-grid two-columns">
-              <Field label="Service type" htmlFor="booking-service-type">
-                <select
-                  id="booking-service-type"
-                  className="select"
-                  {...register('serviceType')}
-                >
-                  <option value="">Choose a service</option>
-                  <option value="hotel">Hotel</option>
-                  <option value="visa">Visa</option>
-                  <option value="transfer">Transfer</option>
-                  <option value="activity">Activity</option>
-                  <option value="insurance">Insurance</option>
-                  <option value="other">Other</option>
-                </select>
-              </Field>
-              <Field label="Service date" htmlFor="booking-service-date">
-                <input
-                  id="booking-service-date"
-                  className="input"
-                  type="date"
-                  {...register('serviceDate')}
-                />
-              </Field>
-            </div>
-          )}
-
-          {kind === 'trip' && selectedTrip ? (
-            <p className="field-hint">
-              {batchDatesPending
-                ? 'Loading departure batches…'
-                : hasBatches
-                  ? 'Booking dates come from the selected departure batch.'
-                  : 'This trip has no departure batches yet; enter the start and end dates manually.'}
-            </p>
-          ) : null}
-
-          <div className="form-grid two-columns">
-            <Field label="Amount" htmlFor="booking-amount">
-              <input
-                id="booking-amount"
-                className="input"
-                inputMode="decimal"
-                {...register('amount')}
-              />
-            </Field>
-            <Field label="Notes" htmlFor="booking-notes">
-              <input id="booking-notes" className="input" {...register('notes')} />
-            </Field>
-          </div>
-
-          <div className="crm-form-actions">
-            <Button
-              type="submit"
-              variant="primary"
-              icon={<Plus size={14} />}
-              loading={mutation.isPending}
-              disabled={!canManage || batchDatesPending}
-            >
-              Create booking
-            </Button>
-          </div>
-        </form>
+        <BookingForm
+          key={formVersion}
+          lead={lead}
+          pending={mutation.isPending}
+          error={mutation.isError ? errorMessage(mutation.error) : undefined}
+          canSubmit={canManage}
+          onSubmit={(input) => mutation.mutate(input)}
+        />
       </section>
 
       <section className="panel">
@@ -1329,34 +1094,6 @@ function BookingTab({
     </div>
   )
 }
-
-const bookingSchema = z.object({
-  title: z.string().trim().min(2, 'Give the booking a name.').max(150),
-  destination: z.string().trim().max(200).optional(),
-  travellers: z
-    .string()
-    .trim()
-    .refine(
-      (value) =>
-        value === '' || (Number.isInteger(Number(value)) && Number(value) >= 1),
-      'Enter a valid number of travellers.',
-    )
-    .optional(),
-  startDate: z.string().trim().optional(),
-  endDate: z.string().trim().optional(),
-  serviceType: z.string().trim().optional(),
-  serviceDate: z.string().trim().optional(),
-  amount: z
-    .string()
-    .trim()
-    .refine(
-      (value) => value === '' || (Number.isFinite(Number(value)) && Number(value) >= 0),
-      'Enter a valid amount.',
-    )
-    .optional(),
-  notes: z.string().trim().max(5_000).optional(),
-})
-type BookingFormValues = z.infer<typeof bookingSchema>
 
 function EditLeadModal({
   lead,

@@ -68,11 +68,21 @@ Opening a lead enters the lead workspace:
 - **Sales Activity** — customer requirements/budget/travel details plus an
   attributed follow-up thread and follow-up count.
 - **Notes & Remarks** — an internal, timestamped note history.
-- **Create Booking** — separate **Book a Trip** and **Book Services** forms with
-  a booking history for the lead. Trip bookings can search the Trip Catalogue
-  and map a trip; selecting one fills the title and primary destination. When
-  the trip has departure batches, the start/end dates come from the selected
-  batch; trips without batches show manual start/end date fields.
+- **Create Booking** — a five-step stepper for trip bookings:
+  1. Trip & Dates — search the Trip Catalogue, map a trip, choose a departure
+     batch and pricing option, or enter dates manually when the trip has no
+     batches.
+  2. Travellers — plus/minus traveller count, per-person discount, and primary
+     traveller name, email, country-code mobile, and WhatsApp.
+  3. Add-ons — off by default; enable and add multiple services with traveller
+     counts, per-person cost, selling amount, discount, and notes.
+  4. Deductibles — off by default; add multiple base-package deductions with
+     traveller counts, per-person selling/cost, and notes.
+  5. Payment details — summary of the pricing option (CostToUs, BaseCost,
+     SlashedCost, Cost), add-on and deductible line totals, total selling, total
+     cost to us, margin, and optional remarks.
+  Service bookings use a shorter two-step version. The booking history for the
+  lead remains below the form.
 - Hot-lead toggles, assignment, and status changes (`Follow Up`, `Lost`, `Won`,
   `Unassigned`) are available from the workspace header.
 - Age uses the convention **Fresh 0–24h → Warm 1–3 days → Aging 3–7 days →
