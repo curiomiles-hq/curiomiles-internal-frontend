@@ -14,7 +14,7 @@ import {
   Ticket,
   X,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 
 import { errorMessage } from '../api/client'
 import {
@@ -31,7 +31,6 @@ import type {
   ServiceInventory,
   ServiceInventoryStatus,
   ServiceInventoryType,
-  ServiceRateUnit,
   StayMeal,
   StayPropertyType,
   VehicleType,
@@ -50,11 +49,9 @@ import { Spinner } from '../components/ui/Spinner'
 import { useToast } from '../components/ui/Toast'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { formatDateTime } from '../utils/format'
-import { formatValue } from '../utils/crm'
 import {
   ACTIVITY_CATEGORY_LABELS,
   ACTIVITY_DIFFICULTY_LABELS,
-  RATE_UNIT_LABELS,
   SERVICE_INVENTORY_TYPES,
   SERVICE_STATUS_LABELS,
   SERVICE_TYPE_DESCRIPTIONS,
@@ -63,7 +60,6 @@ import {
   STAY_MEAL_LABELS,
   STAY_PROPERTY_TYPE_LABELS,
   VEHICLE_TYPE_LABELS,
-  defaultRateUnit,
   serviceDetailsSummary,
 } from '../utils/services'
 
@@ -74,13 +70,6 @@ const TYPE_ICONS: Record<ServiceInventoryType, typeof BedDouble> = {
 }
 
 const STATUS_OPTIONS: ServiceInventoryStatus[] = ['active', 'inactive']
-const RATE_OPTIONS: ServiceRateUnit[] = [
-  'per_night',
-  'per_day',
-  'per_person',
-  'per_group',
-]
-const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'AED']
 const STAY_TYPES: StayPropertyType[] = [
   'hotel',
   'resort',
@@ -90,7 +79,7 @@ const STAY_TYPES: StayPropertyType[] = [
   'guesthouse',
   'other',
 ]
-const VEHICLE_TYPES: VehicleType[] = ['car', 'suv', 'van', 'coach', 'bus', 'other']
+const VEHICLE_TYPES: VehicleType[] = ['car', 'suv', 'van', 'coach', 'bus', 'bike', 'other']
 const ACTIVITY_CATEGORIES: ActivityCategory[] = [
   'sightseeing',
   'adventure',
@@ -107,9 +96,6 @@ interface ServiceFormState {
   name: string
   supplierName: string
   description: string
-  currency: string
-  basePrice: string
-  rateUnit: ServiceRateUnit
   status: ServiceInventoryStatus
   destination: ServiceDestination | null
   stayPropertyType: StayPropertyType
@@ -121,26 +107,24 @@ interface ServiceFormState {
   stayImages: string[]
   vehicleType: VehicleType
   model: string
-  registrationNumber: string
   seatCapacity: string
   driverIncluded: boolean
   airConditioned: boolean
+  vehicleImages: string[]
   activityCategory: ActivityCategory
   activityDurationHours: string
   activityDifficulty: ActivityDifficulty
   minParticipants: string
   maxParticipants: string
   inclusions: string
+  activityImages: string[]
 }
 
-function formFromService(service?: ServiceInventory, type?: ServiceInventoryType): ServiceFormState {
+function formFromService(service?: ServiceInventory): ServiceFormState {
   return {
     name: service?.name ?? '',
     supplierName: service?.supplierName ?? '',
     description: service?.description ?? '',
-    currency: service?.currency ?? 'INR',
-    basePrice: service?.basePrice !== null && service?.basePrice !== undefined ? String(service.basePrice) : '',
-    rateUnit: service?.rateUnit ?? defaultRateUnit(type ?? 'stay'),
     status: service?.status ?? 'active',
     destination: service?.destination ?? null,
     stayPropertyType: service?.stayDetails?.propertyType ?? 'hotel',
@@ -155,7 +139,6 @@ function formFromService(service?: ServiceInventory, type?: ServiceInventoryType
     stayImages: service?.stayDetails?.images ?? [],
     vehicleType: service?.vehicleDetails?.vehicleType ?? 'car',
     model: service?.vehicleDetails?.model ?? '',
-    registrationNumber: service?.vehicleDetails?.registrationNumber ?? '',
     seatCapacity:
       service?.vehicleDetails?.seatCapacity !== null &&
       service?.vehicleDetails?.seatCapacity !== undefined
@@ -163,6 +146,7 @@ function formFromService(service?: ServiceInventory, type?: ServiceInventoryType
         : '',
     driverIncluded: service?.vehicleDetails?.driverIncluded ?? false,
     airConditioned: service?.vehicleDetails?.airConditioned ?? false,
+    vehicleImages: service?.vehicleDetails?.images ?? [],
     activityCategory: service?.activityDetails?.category ?? 'sightseeing',
     activityDurationHours:
       service?.activityDetails?.durationHours !== null &&
@@ -179,6 +163,7 @@ function formFromService(service?: ServiceInventory, type?: ServiceInventoryType
         ? String(service.activityDetails.maxParticipants)
         : '',
     inclusions: service?.activityDetails?.inclusions.join(', ') ?? '',
+    activityImages: service?.activityDetails?.images ?? [],
   }
 }
 
@@ -201,11 +186,16 @@ function buildPayload(
   type: ServiceInventoryType,
   form: ServiceFormState,
 ): CreateServiceInventoryInput {
+  const destination = form.destination
+  if (!destination) {
+    throw new Error('Select a destination before saving this service.')
+  }
+
   const common = {
     type,
     name: form.name.trim(),
     supplierName: form.supplierName.trim(),
-    destination: form.destination ? { cityId: form.destination.cityId } : null,
+    destination: { cityId: destination.cityId },
     description: form.description.trim(),
     status: form.status,
   } satisfies CreateServiceInventoryInput
@@ -225,28 +215,21 @@ function buildPayload(
     }
   }
 
-  const pricedCommon = {
-    ...common,
-    basePrice: numberOrNull(form.basePrice),
-    currency: form.currency,
-    rateUnit: form.rateUnit,
-  } satisfies CreateServiceInventoryInput
-
   if (type === 'vehicle') {
     return {
-      ...pricedCommon,
+      ...common,
       vehicleDetails: {
         vehicleType: form.vehicleType,
         model: form.model.trim(),
-        registrationNumber: form.registrationNumber.trim(),
         seatCapacity: numberOrNull(form.seatCapacity),
         driverIncluded: form.driverIncluded,
         airConditioned: form.airConditioned,
+        images: form.vehicleImages,
       },
     }
   }
   return {
-    ...pricedCommon,
+    ...common,
     activityDetails: {
       category: form.activityCategory,
       durationHours: numberOrNull(form.activityDurationHours),
@@ -254,6 +237,7 @@ function buildPayload(
       minParticipants: Number(form.minParticipants) || 1,
       maxParticipants: numberOrNull(form.maxParticipants),
       inclusions: splitList(form.inclusions),
+      images: form.activityImages,
     },
   }
 }
@@ -377,7 +361,7 @@ export function ServiceInventoryPage() {
                     <th>Service</th>
                     <th>Details</th>
                     <th>Supplier / destination</th>
-                    <th>{type === 'stay' ? 'Meals / pictures' : 'Pricing'}</th>
+                    <th>Meals / pictures</th>
                     <th>Status</th>
                     <th>Updated</th>
                     <th className="align-right">Action</th>
@@ -429,11 +413,12 @@ export function ServiceInventoryPage() {
                         ) : (
                           <div className="service-inventory-price">
                             <strong>
-                              {service.basePrice !== null
-                                ? `${service.currency} ${formatValue(service.basePrice)}`
-                                : 'On request'}
+                              {service.type === 'vehicle'
+                                ? service.vehicleDetails?.images.length ?? 0
+                                : service.activityDetails?.images.length ?? 0}{' '}
+                              pictures
                             </strong>
-                            <span>{RATE_UNIT_LABELS[service.rateUnit]}</span>
+                            <span>{SERVICE_TYPE_LABELS[service.type]} media</span>
                           </div>
                         )}
                       </td>
@@ -504,11 +489,10 @@ function ServiceFormModal({
 }) {
   const { pushToast } = useToast()
   const queryClient = useQueryClient()
-  const [form, setForm] = useState<ServiceFormState>(() => formFromService(service, type))
+  const [form, setForm] = useState<ServiceFormState>(() => formFromService(service))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [citySearch, setCitySearch] = useState('')
   const [amenityInput, setAmenityInput] = useState('')
-  const [stayImageInput, setStayImageInput] = useState('')
   const debouncedCitySearch = useDebouncedValue(citySearch, 300)
   const cityQuery = useQuery({
     queryKey: ['service-inventory', 'city-search', debouncedCitySearch],
@@ -537,8 +521,6 @@ function ServiceFormModal({
     setForm((current) => ({ ...current, ...patch }))
   }
 
-  const rateOptions = useMemo(() => RATE_OPTIONS, [])
-
   const submit = () => {
     const nextErrors: Record<string, string> = {}
     if (form.name.trim().length < 2) {
@@ -547,8 +529,8 @@ function ServiceFormModal({
     if (form.supplierName.trim().length < 2) {
       nextErrors.supplierName = 'Supplier name must be at least 2 characters.'
     }
-    if (type !== 'stay' && !/^[A-Za-z]{3}$/.test(form.currency.trim())) {
-      nextErrors.currency = 'Use a three-letter currency code.'
+    if (!form.destination) {
+      nextErrors.destination = 'Select a destination for this service.'
     }
     if (
       form.minParticipants &&
@@ -571,15 +553,6 @@ function ServiceFormModal({
     }
     update({ amenities: [...form.amenities, next] })
     setAmenityInput('')
-  }
-
-  const addStayImage = () => {
-    const next = stayImageInput.trim()
-    if (!next || form.stayImages.includes(next)) {
-      return
-    }
-    update({ stayImages: [...form.stayImages, next] })
-    setStayImageInput('')
   }
 
   const selectDestination = (city: {
@@ -672,19 +645,13 @@ function ServiceFormModal({
         </Field>
 
         <div className="service-destination-field">
-          <span className="field-label">Destination (optional)</span>
+          <span className="field-label">
+            Destination<span className="required-mark">*</span>
+          </span>
           {form.destination ? (
             <div className="service-destination-chip">
               <MapPin size={13} />
               <span>{form.destination.name}</span>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Remove destination"
-                onClick={() => update({ destination: null })}
-              >
-                <X size={13} />
-              </button>
             </div>
           ) : null}
           <SearchInput
@@ -724,57 +691,8 @@ function ServiceFormModal({
               )}
             </div>
           ) : null}
+          {errors.destination ? <p className="field-error">{errors.destination}</p> : null}
         </div>
-
-        {type !== 'stay' ? (
-          <div className="form-grid three-columns">
-            <Field label="Base price" htmlFor="service-base-price">
-              <input
-                id="service-base-price"
-                className="input"
-                inputMode="decimal"
-                value={form.basePrice}
-                onChange={(event) => update({ basePrice: event.target.value })}
-                placeholder="Leave blank for on request"
-              />
-            </Field>
-            <Field
-              label="Currency"
-              htmlFor="service-currency"
-              error={errors.currency}
-              required
-            >
-              <select
-                id="service-currency"
-                className="select"
-                value={form.currency}
-                onChange={(event) => update({ currency: event.target.value })}
-              >
-                {CURRENCIES.map((currency) => (
-                  <option value={currency} key={currency}>
-                    {currency}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Rate unit" htmlFor="service-rate-unit">
-              <select
-                id="service-rate-unit"
-                className="select"
-                value={form.rateUnit}
-                onChange={(event) =>
-                  update({ rateUnit: event.target.value as ServiceRateUnit })
-                }
-              >
-                {rateOptions.map((rateUnit) => (
-                  <option value={rateUnit} key={rateUnit}>
-                    {RATE_UNIT_LABELS[rateUnit]}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </div>
-        ) : null}
 
         <Field label="Status" htmlFor="service-status">
           <select
@@ -927,70 +845,20 @@ function ServiceFormModal({
                 </Field>
               </div>
 
-              <div className="service-images-field">
-                <span className="field-label">Stay pictures</span>
-                {form.stayImages.length ? (
-                  <div className="service-image-grid">
-                    {form.stayImages.map((image) => (
-                      <figure className="service-image-card" key={image}>
-                        <img
-                          src={image}
-                          alt="Stay preview"
-                          onError={(event) => {
-                            event.currentTarget.style.display = 'none'
-                          }}
-                        />
-                        <button
-                          type="button"
-                          className="icon-button"
-                          aria-label="Remove stay picture"
-                          onClick={() =>
-                            update({
-                              stayImages: form.stayImages.filter((value) => value !== image),
-                            })
-                          }
-                        >
-                          <X size={13} />
-                        </button>
-                      </figure>
-                    ))}
-                  </div>
-                ) : (
-                  <span className="service-empty-note">No pictures added yet.</span>
-                )}
-                <div className="service-tag-input-row">
-                  <input
-                    id="stay-image-input"
-                    className="input"
-                    value={stayImageInput}
-                    onChange={(event) => setStayImageInput(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') {
-                        event.preventDefault()
-                        addStayImage()
-                      }
-                    }}
-                    placeholder="Paste an image URL and press Enter"
-                  />
-                  <Button
-                    variant="secondary"
-                    icon={<ImagePlus size={13} />}
-                    onClick={addStayImage}
-                    disabled={!stayImageInput.trim()}
-                  >
-                    Add picture
-                  </Button>
-                </div>
-                <p className="field-hint">
-                  Add multiple pictures now; Media Library selection can replace URL input later.
-                </p>
-              </div>
+              <ServiceImagesField
+                id="stay-image-input"
+                label="Stay pictures"
+                images={form.stayImages}
+                emptyText="No pictures added yet."
+                alt="Stay preview"
+                onChange={(stayImages) => update({ stayImages })}
+              />
             </div>
           ) : null}
 
           {type === 'vehicle' ? (
             <div className="form-stack">
-              <div className="form-grid three-columns">
+              <div className="form-grid two-columns">
                 <Field label="Vehicle type" htmlFor="vehicle-type">
                   <select
                     id="vehicle-type"
@@ -1014,14 +882,6 @@ function ServiceFormModal({
                     value={form.model}
                     onChange={(event) => update({ model: event.target.value })}
                     placeholder="e.g. Toyota HiAce"
-                  />
-                </Field>
-                <Field label="Registration number" htmlFor="vehicle-registration">
-                  <input
-                    id="vehicle-registration"
-                    className="input"
-                    value={form.registrationNumber}
-                    onChange={(event) => update({ registrationNumber: event.target.value })}
                   />
                 </Field>
               </div>
@@ -1059,6 +919,14 @@ function ServiceFormModal({
                   </label>
                 </div>
               </div>
+              <ServiceImagesField
+                id="vehicle-image-input"
+                label="Vehicle pictures"
+                images={form.vehicleImages}
+                emptyText="No vehicle pictures added yet."
+                alt="Vehicle preview"
+                onChange={(vehicleImages) => update({ vehicleImages })}
+              />
             </div>
           ) : null}
 
@@ -1146,10 +1014,102 @@ function ServiceFormModal({
                   placeholder="Guide, Entry ticket, Lunch"
                 />
               </Field>
+              <ServiceImagesField
+                id="activity-image-input"
+                label="Activity pictures"
+                images={form.activityImages}
+                emptyText="No activity pictures added yet."
+                alt="Activity preview"
+                onChange={(activityImages) => update({ activityImages })}
+              />
             </div>
           ) : null}
         </section>
       </div>
     </Modal>
+  )
+}
+
+function ServiceImagesField({
+  id,
+  label,
+  images,
+  emptyText,
+  alt,
+  onChange,
+}: {
+  id: string
+  label: string
+  images: string[]
+  emptyText: string
+  alt: string
+  onChange: (images: string[]) => void
+}) {
+  const [input, setInput] = useState('')
+
+  const addImage = () => {
+    const next = input.trim()
+    if (!next || images.includes(next)) {
+      return
+    }
+    onChange([...images, next])
+    setInput('')
+  }
+
+  return (
+    <div className="service-images-field">
+      <span className="field-label">{label}</span>
+      {images.length ? (
+        <div className="service-image-grid">
+          {images.map((image) => (
+            <figure className="service-image-card" key={image}>
+              <img
+                src={image}
+                alt={alt}
+                onError={(event) => {
+                  event.currentTarget.style.display = 'none'
+                }}
+              />
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={`Remove ${label.toLowerCase()}`}
+                onClick={() => onChange(images.filter((value) => value !== image))}
+              >
+                <X size={13} />
+              </button>
+            </figure>
+          ))}
+        </div>
+      ) : (
+        <span className="service-empty-note">{emptyText}</span>
+      )}
+      <div className="service-tag-input-row">
+        <input
+          id={id}
+          className="input"
+          value={input}
+          onChange={(event) => setInput(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              addImage()
+            }
+          }}
+          placeholder="Paste an image URL and press Enter"
+        />
+        <Button
+          variant="secondary"
+          icon={<ImagePlus size={13} />}
+          onClick={addImage}
+          disabled={!input.trim()}
+        >
+          Add picture
+        </Button>
+      </div>
+      <p className="field-hint">
+        Add multiple pictures now; Media Library selection can replace URL input later.
+      </p>
+    </div>
   )
 }

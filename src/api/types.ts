@@ -527,7 +527,6 @@ export type UpdateTripInput = Partial<CreateTripInput>
 
 export type ServiceInventoryType = 'stay' | 'vehicle' | 'activity'
 export type ServiceInventoryStatus = 'active' | 'inactive'
-export type ServiceRateUnit = 'per_night' | 'per_day' | 'per_person' | 'per_group'
 export type StayPropertyType =
   | 'hotel'
   | 'resort'
@@ -537,7 +536,7 @@ export type StayPropertyType =
   | 'guesthouse'
   | 'other'
 export type StayMeal = 'breakfast' | 'lunch' | 'dinner'
-export type VehicleType = 'car' | 'suv' | 'van' | 'coach' | 'bus' | 'other'
+export type VehicleType = 'car' | 'suv' | 'van' | 'coach' | 'bus' | 'bike' | 'other'
 export type ActivityCategory =
   | 'sightseeing'
   | 'adventure'
@@ -571,10 +570,10 @@ export interface StayDetails {
 export interface VehicleDetails {
   vehicleType: VehicleType
   model: string
-  registrationNumber: string
   seatCapacity: number | null
   driverIncluded: boolean
   airConditioned: boolean
+  images: string[]
 }
 
 export interface ActivityDetails {
@@ -584,6 +583,7 @@ export interface ActivityDetails {
   minParticipants: number
   maxParticipants: number | null
   inclusions: string[]
+  images: string[]
 }
 
 export interface ServiceInventory {
@@ -593,9 +593,6 @@ export interface ServiceInventory {
   supplierName: string
   destination: ServiceDestination | null
   description: string
-  basePrice: number | null
-  currency: string
-  rateUnit: ServiceRateUnit
   status: ServiceInventoryStatus
   stayDetails: StayDetails | null
   vehicleDetails: VehicleDetails | null
@@ -614,11 +611,8 @@ export interface CreateServiceInventoryInput {
   type: ServiceInventoryType
   name: string
   supplierName: string
-  destination?: { cityId: string } | null
+  destination: { cityId: string }
   description?: string
-  basePrice?: number | null
-  currency?: string
-  rateUnit?: ServiceRateUnit
   status?: ServiceInventoryStatus
   stayDetails?: StayDetails
   vehicleDetails?: VehicleDetails

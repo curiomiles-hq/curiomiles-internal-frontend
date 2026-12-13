@@ -3,7 +3,6 @@ import type {
   ActivityDifficulty,
   ServiceInventory,
   ServiceInventoryType,
-  ServiceRateUnit,
   StayMeal,
   StayPropertyType,
   VehicleType,
@@ -25,7 +24,7 @@ export const SERVICE_TYPE_PLURALS: Record<ServiceInventoryType, string> = {
 
 export const SERVICE_TYPE_DESCRIPTIONS: Record<ServiceInventoryType, string> = {
   stay: 'Hotels, resorts, villas, homestays, and other accommodation.',
-  vehicle: 'Cars, SUVs, vans, coaches, and other fleet inventory.',
+  vehicle: 'Cars, SUVs, vans, coaches, bikes, and other fleet inventory.',
   activity: 'Tours, experiences, adventures, culture, food, and wellness.',
 }
 
@@ -33,13 +32,6 @@ export const SERVICE_STATUS_LABELS = {
   active: 'Active',
   inactive: 'Inactive',
 } as const
-
-export const RATE_UNIT_LABELS: Record<ServiceRateUnit, string> = {
-  per_night: 'Per night',
-  per_day: 'Per day',
-  per_person: 'Per person',
-  per_group: 'Per group',
-}
 
 export const STAY_MEAL_LABELS: Record<StayMeal, string> = {
   breakfast: 'Breakfast',
@@ -63,6 +55,7 @@ export const VEHICLE_TYPE_LABELS: Record<VehicleType, string> = {
   van: 'Van',
   coach: 'Coach',
   bus: 'Bus',
+  bike: 'Bike',
   other: 'Other',
 }
 
@@ -81,12 +74,6 @@ export const ACTIVITY_DIFFICULTY_LABELS: Record<ActivityDifficulty, string> = {
   easy: 'Easy',
   moderate: 'Moderate',
   challenging: 'Challenging',
-}
-
-export function defaultRateUnit(type: ServiceInventoryType): ServiceRateUnit {
-  if (type === 'stay') return 'per_night'
-  if (type === 'vehicle') return 'per_day'
-  return 'per_person'
 }
 
 export function serviceDetailsSummary(service: ServiceInventory): string {
