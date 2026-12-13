@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   ArrowUpRight,
   BarChart3,
+  Boxes,
   BriefcaseBusiness,
   Building2,
   CalendarCheck,
@@ -100,6 +101,16 @@ const SERVICE_MODULES: ServiceModule[] = [
     status: 'live',
     to: '/trips',
     permission: PERMISSIONS.TRIPS_READ,
+  },
+  {
+    key: 'service-inventory',
+    name: 'Service Inventory',
+    description: 'Stays, transport, vehicles, and activities available for trip building.',
+    icon: Boxes,
+    tone: 'teal',
+    status: 'live',
+    to: '/service-inventory',
+    permission: PERMISSIONS.SERVICES_READ,
   },
   {
     key: 'cms',

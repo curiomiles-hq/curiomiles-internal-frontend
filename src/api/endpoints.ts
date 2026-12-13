@@ -15,6 +15,7 @@ import type {
   CreateGroupInput,
   CreateOpportunityInput,
   CreateRoleInput,
+  CreateServiceInventoryInput,
   CreateTripInput,
   CreateUserInput,
   Department,
@@ -36,6 +37,8 @@ import type {
   Region,
   RoleListParams,
   SalesPerformance,
+  ServiceInventory,
+  ServiceInventoryListParams,
   Trip,
   TripListParams,
   UpdateCityInput,
@@ -44,6 +47,7 @@ import type {
   UpdateFreshLeadInput,
   UpdateGroupInput,
   UpdateRoleInput,
+  UpdateServiceInventoryInput,
   UpdateTripInput,
   UpdateUserInput,
   UserListParams,
@@ -463,6 +467,47 @@ export async function updateTrip(productId: string, input: UpdateTripInput): Pro
     method: 'PATCH',
     body: input,
   })
+  return response.data
+}
+
+// Service inventory --------------------------------------------------------
+
+export function listServiceInventory(
+  params: ServiceInventoryListParams,
+): Promise<Paginated<ServiceInventory>> {
+  return apiRequest('/internal/service-inventory', {
+    query: {
+      q: params.q,
+      type: params.type,
+      status: params.status,
+      page: params.page,
+      limit: params.limit,
+    },
+  })
+}
+
+export async function getServiceInventoryItem(id: string): Promise<ServiceInventory> {
+  return getData<ServiceInventory>(`/internal/service-inventory/${id}`)
+}
+
+export async function createServiceInventoryItem(
+  input: CreateServiceInventoryInput,
+): Promise<ServiceInventory> {
+  const response = await apiRequest<DataEnvelope<ServiceInventory>>(
+    '/internal/service-inventory',
+    { method: 'POST', body: input },
+  )
+  return response.data
+}
+
+export async function updateServiceInventoryItem(
+  id: string,
+  input: UpdateServiceInventoryInput,
+): Promise<ServiceInventory> {
+  const response = await apiRequest<DataEnvelope<ServiceInventory>>(
+    `/internal/service-inventory/${id}`,
+    { method: 'PATCH', body: input },
+  )
   return response.data
 }
 

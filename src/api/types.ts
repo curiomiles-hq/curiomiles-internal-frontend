@@ -525,6 +525,130 @@ export interface CreateTripInput {
 
 export type UpdateTripInput = Partial<CreateTripInput>
 
+export type ServiceInventoryType = 'stay' | 'transport' | 'vehicle' | 'activity'
+export type ServiceInventoryStatus = 'active' | 'inactive'
+export type ServiceRateUnit =
+  | 'per_night'
+  | 'per_transfer'
+  | 'per_day'
+  | 'per_person'
+  | 'per_group'
+export type StayPropertyType =
+  | 'hotel'
+  | 'resort'
+  | 'villa'
+  | 'homestay'
+  | 'apartment'
+  | 'guesthouse'
+  | 'other'
+export type StayMeal = 'breakfast' | 'lunch' | 'dinner'
+export type TransportMode =
+  | 'airport_transfer'
+  | 'rail'
+  | 'bus'
+  | 'ferry'
+  | 'private_transfer'
+  | 'other'
+export type VehicleType = 'car' | 'suv' | 'van' | 'coach' | 'bus' | 'other'
+export type ActivityCategory =
+  | 'sightseeing'
+  | 'adventure'
+  | 'culture'
+  | 'food'
+  | 'wellness'
+  | 'water'
+  | 'wildlife'
+  | 'other'
+export type ActivityDifficulty = 'easy' | 'moderate' | 'challenging'
+
+export interface ServiceDestination {
+  cityId: string
+  name: string
+  countryId: string
+  countryName: string
+  regionId: string
+  regionName: string
+}
+
+export interface StayDetails {
+  propertyType: StayPropertyType
+  starRating: number | null
+  checkInTime: string
+  checkOutTime: string
+  amenities: string[]
+  meals: StayMeal[]
+  images: string[]
+}
+
+export interface TransportDetails {
+  mode: TransportMode
+  origin: string
+  destinationPoint: string
+  durationHours: number | null
+  capacity: number | null
+}
+
+export interface VehicleDetails {
+  vehicleType: VehicleType
+  model: string
+  registrationNumber: string
+  seatCapacity: number | null
+  driverIncluded: boolean
+  airConditioned: boolean
+}
+
+export interface ActivityDetails {
+  category: ActivityCategory
+  durationHours: number | null
+  difficulty: ActivityDifficulty
+  minParticipants: number
+  maxParticipants: number | null
+  inclusions: string[]
+}
+
+export interface ServiceInventory {
+  id: string
+  type: ServiceInventoryType
+  name: string
+  supplierName: string
+  destination: ServiceDestination | null
+  description: string
+  basePrice: number | null
+  currency: string
+  rateUnit: ServiceRateUnit
+  status: ServiceInventoryStatus
+  stayDetails: StayDetails | null
+  transportDetails: TransportDetails | null
+  vehicleDetails: VehicleDetails | null
+  activityDetails: ActivityDetails | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ServiceInventoryListParams extends PageParams {
+  q?: string
+  type?: ServiceInventoryType
+  status?: ServiceInventoryStatus
+}
+
+export interface CreateServiceInventoryInput {
+  type: ServiceInventoryType
+  name: string
+  supplierName: string
+  destination?: { cityId: string } | null
+  description?: string
+  basePrice?: number | null
+  currency?: string
+  rateUnit?: ServiceRateUnit
+  status?: ServiceInventoryStatus
+  stayDetails?: StayDetails
+  transportDetails?: TransportDetails
+  vehicleDetails?: VehicleDetails
+  activityDetails?: ActivityDetails
+}
+
+export type UpdateServiceInventoryInput = Partial<Omit<CreateServiceInventoryInput, 'type'>>
+
 export type OpportunityStage = 'new' | 'qualified' | 'proposal' | 'won' | 'lost'
 
 export interface Opportunity {

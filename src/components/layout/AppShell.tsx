@@ -1,6 +1,7 @@
 import {
   BadgeCheck,
   BarChart3,
+  Boxes,
   BriefcaseBusiness,
   Building2,
   Handshake,
@@ -55,6 +56,12 @@ const NAV_SECTIONS: NavSection[] = [
         icon: Route,
         permission: PERMISSIONS.TRIPS_READ,
       },
+      {
+        to: '/service-inventory',
+        label: 'Service Inventory',
+        icon: Boxes,
+        permission: PERMISSIONS.SERVICES_READ,
+      },
     ],
   },
   {
@@ -105,6 +112,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/crm': 'CRM',
   '/spd': 'Sales Performance Dashboard',
   '/trips': 'Trip Catalogue',
+  '/service-inventory': 'Service Inventory',
   '/access/users': 'Internal users',
   '/access/departments': 'Departments',
   '/access/designations': 'Designations',

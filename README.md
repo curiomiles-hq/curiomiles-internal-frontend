@@ -12,6 +12,7 @@ single-page app that talks to the Curiomiles backend at `/api/v1`.
 | CRM                   | `/crm`            | `internal.crm.read` (create opportunity: `.manage`) |
 | Sales Performance     | `/spd`            | `internal.crm.read` (manage actions: `.manage`)  |
 | Trip Catalogue        | `/trips`          | `internal.trips.read` (edit: `.manage`)          |
+| Service Inventory     | `/service-inventory` | `internal.services.read` (edit: `.manage`)    |
 | Internal users        | `/access/users`   | `internal.users.read`                            |
 | Departments           | `/access/departments` | `internal.departments.read`                  |
 | Designations          | `/access/designations` | `internal.designations.read`                |
@@ -35,9 +36,10 @@ The destinations page has two views:
   subregion are derived from the selected country.
 
 The overview also shows the full internal-platform roadmap: Destination
-Management System, CRM, Sales Performance Dashboard, Trip Catalogue, and Team &
-Access are live, with CMS, bookings, itineraries, suppliers, finance, analytics,
-marketing, support, and integrations marked as planned.
+Management System, CRM, Sales Performance Dashboard, Trip Catalogue, Service
+Inventory, and Team & Access are live, with CMS, bookings, itineraries,
+suppliers, finance, analytics, marketing, support, and integrations marked as
+planned.
 
 The Trip Catalogue editor includes Media, Vibe Meter, Reviews/Captain/FAQ, and a
 full Preview/Publish step. Media Library, Review Management, and Trip Captain
@@ -122,12 +124,32 @@ before Continue, and requires confirmation of earlier sections before publishing
 Catalogue management requires `internal.trips.manage`; read access uses
 `internal.trips.read`.
 
+### Service Inventory
+
+The **Service Inventory** page (`/service-inventory`) is the onboarding and
+management surface for bookable components:
+
+- **Stays** — property type, star rating, check-in/out, Enter-to-add amenity
+  chips, breakfast/lunch/dinner meal checkboxes, and multiple picture URLs with
+  previews. Stay onboarding intentionally omits price, currency, and rate unit.
+- **Transport** — mode, route points, duration, and capacity.
+- **Vehicles** — vehicle type, model, registration, seats, driver, and AC.
+- **Activities** — category, duration, difficulty, participant limits, and
+  inclusions.
+
+Each tab has search and active/inactive filtering. Onboard and edit forms share
+optional DMS destination search, supplier, description, and status. Transport,
+vehicles, and activities add nullable price, currency, and rate unit fields.
+Viewing requires `internal.services.read`; onboarding and edits require
+`internal.services.manage`.
+
 Seed demo leads, opportunities, assignments, won leads, and bookings from the
 backend repository:
 
 ```bash
 npm run seed:crm-sample
 npm run seed:spd-sample
+npm run seed:service-inventory
 ```
 
 The navigation sidebar stays as an icon-only rail by default, expands fully on

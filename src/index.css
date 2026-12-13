@@ -6192,3 +6192,319 @@ code {
     flex-direction: column;
   }
 }
+
+/* Service inventory -------------------------------------------------------- */
+
+.service-inventory-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.service-inventory-tab {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.service-inventory-tab:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-muted);
+}
+
+.service-inventory-tab.is-active {
+  border-color: color-mix(in srgb, var(--accent) 35%, white);
+  background: color-mix(in srgb, var(--accent-soft) 55%, white);
+}
+
+.service-inventory-tab-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--surface-muted);
+  color: var(--accent-strong);
+}
+
+.service-inventory-tab.is-active .service-inventory-tab-icon {
+  background: var(--accent);
+  color: #fff;
+}
+
+.service-inventory-tab > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.service-inventory-tab strong {
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.service-inventory-tab small {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.service-inventory-name {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+
+.service-inventory-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.service-inventory-name > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.service-inventory-name strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.service-inventory-name span:not(.service-inventory-icon) {
+  overflow: hidden;
+  max-width: 260px;
+  color: var(--muted);
+  font-size: 9.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.service-inventory-detail {
+  color: var(--ink-soft);
+  font-size: 10.5px;
+}
+
+.service-inventory-meta,
+.service-inventory-price {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.service-inventory-meta strong,
+.service-inventory-price strong {
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.service-inventory-meta span,
+.service-inventory-price span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+.service-form-type {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.service-destination-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.service-destination-chip {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, white);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.service-destination-field .trip-city-results {
+  margin-top: 2px;
+}
+
+.service-form-details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-muted);
+}
+
+.service-form-details h3 {
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.service-checkboxes {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.service-checkboxes .trip-check-row {
+  flex: 1;
+}
+
+@media (max-width: 1100px) {
+  .service-inventory-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .service-inventory-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .service-checkboxes {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.service-tag-field,
+.service-meals-field,
+.service-images-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.service-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.service-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 5px 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, white);
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.service-tag .icon-button {
+  width: 18px;
+  height: 18px;
+  color: var(--accent-strong);
+}
+
+.service-tag-input-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.service-tag-input-row .input {
+  flex: 1;
+}
+
+.service-empty-note {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.service-meal-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.service-meal-options .trip-check-row {
+  min-width: 110px;
+}
+
+.service-image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 7px;
+}
+
+.service-image-card {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-muted);
+}
+
+.service-image-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.service-image-card .icon-button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  background: rgba(17, 23, 32, 0.8);
+  color: #fff;
+}
+
+@media (max-width: 520px) {
+  .service-tag-input-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .service-tag-input-row .btn {
+    width: 100%;
+  }
+}
