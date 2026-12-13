@@ -5477,6 +5477,13 @@ code {
   margin: 0;
 }
 
+.trip-meal-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
+}
+
 .trip-list-editors {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

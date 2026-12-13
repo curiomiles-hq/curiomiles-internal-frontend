@@ -106,9 +106,9 @@ eight-step editor:
    overnight location, and description. Each day accepts ordered Stay, Transfer,
    Activity, and Meal components. Stays and activities load from Service
    Inventory; transfers record start/end destinations, travel time in minutes,
-   and a roadways/waterways/airways mode; meals record breakfast/lunch/dinner
-   with an optional note. Components can be reordered or moved first, and
-   multiple can be added in a row.
+   and a roadways/waterways/airways mode; the Add meal form uses checkboxes so
+   any or all meals are saved as one component. Components can be reordered or
+   moved first, and multiple can be added in a row.
 4. **Inclusions & Exclusions** — add and remove numbered inclusion/exclusion
    items.
 5. **Media** — desktop and mobile hero image fields with previews. Direct image

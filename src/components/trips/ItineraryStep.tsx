@@ -693,32 +693,53 @@ function AddMealForm({
   idPrefix: string
   onAdd: (component: TripDayComponent) => void
 }) {
-  const [meal, setMeal] = useState<TripMeal>('breakfast')
+  const [meals, setMeals] = useState<TripMeal[]>([])
   const [title, setTitle] = useState('')
+  const [error, setError] = useState('')
+
+  const toggleMeal = (meal: TripMeal) => {
+    setMeals((current) =>
+      current.includes(meal) ? current.filter((value) => value !== meal) : [...current, meal],
+    )
+    setError('')
+  }
 
   const add = () => {
-    onAdd({ id: crypto.randomUUID(), type: 'meal', meal, title: title.trim() })
+    if (!meals.length) {
+      setError('Tick at least one meal.')
+      return
+    }
+    onAdd({
+      id: crypto.randomUUID(),
+      type: 'meal',
+      meals: MEALS.filter((meal) => meals.includes(meal)),
+      title: title.trim(),
+    })
+    setMeals([])
     setTitle('')
+    setError('')
   }
 
   return (
     <div className="trip-component-form">
       <div className="form-grid two-columns">
-        <Field label="Meal" htmlFor={`${idPrefix}-meal`}>
-          <select
-            id={`${idPrefix}-meal`}
-            className="select"
-            value={meal}
-            onChange={(event) => setMeal(event.target.value as TripMeal)}
-          >
-            {MEALS.map((value) => (
-              <option value={value} key={value}>
-                {TRIP_MEAL_LABELS[value]}
-              </option>
+        <Field label="Meals">
+          <div className="trip-meal-options">
+            {MEALS.map((meal) => (
+              <label className="trip-check-row" key={meal}>
+                <input
+                  type="checkbox"
+                  checked={meals.includes(meal)}
+                  onChange={() => toggleMeal(meal)}
+                />
+                <span>
+                  <strong>{TRIP_MEAL_LABELS[meal]}</strong>
+                </span>
+              </label>
             ))}
-          </select>
+          </div>
         </Field>
-        <Field label="Meal note" htmlFor={`${idPrefix}-meal-title`}>
+        <Field label="Meal note (optional)" htmlFor={`${idPrefix}-meal-title`}>
           <input
             id={`${idPrefix}-meal-title`}
             className="input"
@@ -728,12 +749,16 @@ function AddMealForm({
           />
         </Field>
       </div>
+      {error ? <p className="field-error">{error}</p> : null}
       <div className="trip-component-form-footer">
         <Button size="sm" variant="primary" icon={<Plus size={13} />} onClick={add}>
-          Add meal
+          Add meals
         </Button>
-        <span className="field-hint">Add breakfast, lunch, and dinner one after another.</span>
+        <span className="field-hint">
+          Tick any or all three meals; they will be saved as one component.
+        </span>
       </div>
     </div>
   )
 }
+

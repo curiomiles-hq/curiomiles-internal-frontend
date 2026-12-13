@@ -118,7 +118,8 @@ export function tripComponentSummary(
     return `Activity · ${component.name}`
   }
   if (component.type === 'meal') {
-    return `${TRIP_MEAL_LABELS[component.meal]}${component.title ? ` · ${component.title}` : ''}`
+    const meals = component.meals.map((meal) => TRIP_MEAL_LABELS[meal]).join(' · ')
+    return `Meals · ${meals}${component.title ? ` · ${component.title}` : ''}`
   }
   const from =
     destinations.find((destination) => destination.cityId === component.fromDestinationId)?.name ??

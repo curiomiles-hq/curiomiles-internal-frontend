@@ -411,7 +411,7 @@ export interface TripActivityComponent {
 export interface TripMealComponent {
   id: string
   type: 'meal'
-  meal: TripMeal
+  meals: TripMeal[]
   title: string
 }
 
@@ -432,7 +432,7 @@ export type TripDayComponentInput =
       mode: TripTransferMode
     }
   | { id?: string; type: 'activity'; serviceId?: string | null; name: string }
-  | { id?: string; type: 'meal'; meal: TripMeal; title?: string }
+  | { id?: string; type: 'meal'; meals: TripMeal[]; title?: string }
 
 export interface TripDestination {
   cityId: string
