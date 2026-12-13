@@ -1,6 +1,17 @@
 import type { ApiErrorBody } from './types'
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '')
+const configuredApiBase = (import.meta.env.VITE_API_BASE_URL || '/api/v1').trim()
+const proxyTarget = (import.meta.env.VITE_PROXY_TARGET || '').trim().replace(/\/$/, '')
+
+// A static production host does not run the Vite dev proxy. When the base is
+// relative, prefix it with the backend origin so the deployed app calls the
+// API directly instead of the static host (which would return index.html).
+const resolvedApiBase =
+  import.meta.env.PROD && configuredApiBase.startsWith('/') && proxyTarget
+    ? `${proxyTarget}${configuredApiBase}`
+    : configuredApiBase
+
+const API_BASE_URL = resolvedApiBase.replace(/\/$/, '')
 const TOKEN_KEY = 'curiomiles.internal.token'
 
 export type QueryValue = string | number | boolean | null | undefined
