@@ -999,6 +999,10 @@ code {
   font-size: 12.5px;
 }
 
+.toolbar-select-wide {
+  min-width: 190px;
+}
+
 .toolbar-input {
   width: 150px;
   height: 38px;

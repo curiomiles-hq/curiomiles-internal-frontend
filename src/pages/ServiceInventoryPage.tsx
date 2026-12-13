@@ -21,6 +21,7 @@ import {
   createServiceInventoryItem,
   listCities,
   listServiceInventory,
+  listServiceInventoryDestinations,
   updateServiceInventoryItem,
 } from '../api/endpoints'
 import type {
@@ -29,6 +30,7 @@ import type {
   CreateServiceInventoryInput,
   ServiceDestination,
   ServiceInventory,
+  ServiceInventoryMediaFilter,
   ServiceInventoryStatus,
   ServiceInventoryType,
   StayMeal,
@@ -91,6 +93,33 @@ const ACTIVITY_CATEGORIES: ActivityCategory[] = [
   'other',
 ]
 const ACTIVITY_DIFFICULTIES: ActivityDifficulty[] = ['easy', 'moderate', 'challenging']
+
+const DETAIL_FILTER_LABELS: Record<ServiceInventoryType, string> = {
+  stay: 'stay type',
+  vehicle: 'vehicle type',
+  activity: 'category',
+}
+
+const DETAIL_FILTER_ALL_LABELS: Record<ServiceInventoryType, string> = {
+  stay: 'All stay types',
+  vehicle: 'All vehicle types',
+  activity: 'All categories',
+}
+
+function detailOptionsFor(
+  type: ServiceInventoryType,
+): Array<{ value: string; label: string }> {
+  if (type === 'stay') {
+    return STAY_TYPES.map((value) => ({ value, label: STAY_PROPERTY_TYPE_LABELS[value] }))
+  }
+  if (type === 'vehicle') {
+    return VEHICLE_TYPES.map((value) => ({ value, label: VEHICLE_TYPE_LABELS[value] }))
+  }
+  return ACTIVITY_CATEGORIES.map((value) => ({
+    value,
+    label: ACTIVITY_CATEGORY_LABELS[value],
+  }))
+}
 
 interface ServiceFormState {
   name: string
@@ -248,17 +277,44 @@ export function ServiceInventoryPage() {
   const [type, setType] = useState<ServiceInventoryType>('stay')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<ServiceInventoryStatus | ''>('')
+  const [destinationId, setDestinationId] = useState('')
+  const [detail, setDetail] = useState('')
+  const [media, setMedia] = useState<ServiceInventoryMediaFilter | ''>('')
   const [page, setPage] = useState(1)
   const [editing, setEditing] = useState<ServiceInventory | 'create' | null>(null)
   const debouncedSearch = useDebouncedValue(search, 300)
+  const detailOptions = detailOptionsFor(type)
+  const hasFilters = Boolean(
+    search.trim() || destinationId || detail || media || status,
+  )
+
+  const destinationOptionsQuery = useQuery({
+    queryKey: ['service-inventory', 'destination-options'],
+    queryFn: listServiceInventoryDestinations,
+  })
 
   const servicesQuery = useQuery({
-    queryKey: ['service-inventory', type, debouncedSearch, status, page],
+    queryKey: [
+      'service-inventory',
+      type,
+      debouncedSearch,
+      status,
+      destinationId,
+      detail,
+      media,
+      page,
+    ],
     queryFn: () =>
       listServiceInventory({
         type,
         q: debouncedSearch || undefined,
         status: status || undefined,
+        destinationId: destinationId || undefined,
+        propertyType: type === 'stay' && detail ? (detail as StayPropertyType) : undefined,
+        vehicleType: type === 'vehicle' && detail ? (detail as VehicleType) : undefined,
+        activityCategory:
+          type === 'activity' && detail ? (detail as ActivityCategory) : undefined,
+        media: media || undefined,
         page,
         limit: 20,
       }),
@@ -267,6 +323,16 @@ export function ServiceInventoryPage() {
 
   const changeType = (nextType: ServiceInventoryType) => {
     setType(nextType)
+    setDetail('')
+    setPage(1)
+  }
+
+  const clearFilters = () => {
+    setSearch('')
+    setDestinationId('')
+    setDetail('')
+    setMedia('')
+    setStatus('')
     setPage(1)
   }
 
@@ -326,6 +392,52 @@ export function ServiceInventoryPage() {
           />
           <div className="toolbar-filters">
             <select
+              className="select toolbar-select toolbar-select-wide"
+              value={destinationId}
+              onChange={(event) => {
+                setDestinationId(event.target.value)
+                setPage(1)
+              }}
+              aria-label="Filter service inventory by destination"
+            >
+              <option value="">All destinations</option>
+              {(destinationOptionsQuery.data ?? []).map((destination) => (
+                <option value={destination.cityId} key={destination.cityId}>
+                  {destination.name}
+                  {destination.countryName ? `, ${destination.countryName}` : ''}
+                </option>
+              ))}
+            </select>
+            <select
+              className="select toolbar-select"
+              value={detail}
+              onChange={(event) => {
+                setDetail(event.target.value)
+                setPage(1)
+              }}
+              aria-label={`Filter service inventory by ${DETAIL_FILTER_LABELS[type]}`}
+            >
+              <option value="">{DETAIL_FILTER_ALL_LABELS[type]}</option>
+              {detailOptions.map((option) => (
+                <option value={option.value} key={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <select
+              className="select toolbar-select"
+              value={media}
+              onChange={(event) => {
+                setMedia(event.target.value as ServiceInventoryMediaFilter | '')
+                setPage(1)
+              }}
+              aria-label="Filter service inventory by media"
+            >
+              <option value="">All media</option>
+              <option value="with_media">With pictures</option>
+              <option value="without_media">Without pictures</option>
+            </select>
+            <select
               className="select toolbar-select"
               value={status}
               onChange={(event) => {
@@ -341,6 +453,16 @@ export function ServiceInventoryPage() {
                 </option>
               ))}
             </select>
+            {hasFilters ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<X size={13} />}
+                onClick={clearFilters}
+              >
+                Clear filters
+              </Button>
+            ) : null}
           </div>
         </div>
 
@@ -459,9 +581,11 @@ export function ServiceInventoryPage() {
             })()}
             title={`No ${SERVICE_TYPE_PLURALS[type].toLowerCase()} onboarded`}
             description={
-              canManage
-                ? `Use “Onboard ${SERVICE_TYPE_LABELS[type].toLowerCase()}” to add the first record.`
-                : 'No inventory records match these filters.'
+              hasFilters
+                ? 'No inventory records match these filters.'
+                : canManage
+                  ? `Use “Onboard ${SERVICE_TYPE_LABELS[type].toLowerCase()}” to add the first record.`
+                  : 'No inventory records match these filters.'
             }
           />
         )}

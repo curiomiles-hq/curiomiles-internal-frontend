@@ -669,10 +669,23 @@ export interface ServiceInventory {
   updatedAt: string
 }
 
+export type ServiceInventoryMediaFilter = 'with_media' | 'without_media'
+
+export interface ServiceInventoryDestinationOption {
+  cityId: string
+  name: string
+  countryName: string
+}
+
 export interface ServiceInventoryListParams extends PageParams {
   q?: string
   type?: ServiceInventoryType
   status?: ServiceInventoryStatus
+  destinationId?: string
+  propertyType?: StayPropertyType
+  vehicleType?: VehicleType
+  activityCategory?: ActivityCategory
+  media?: ServiceInventoryMediaFilter
 }
 
 export interface CreateServiceInventoryInput {

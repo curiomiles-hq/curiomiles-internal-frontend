@@ -142,8 +142,9 @@ management surface for bookable components:
 - **Activities** — category, duration, difficulty, participant limits,
   inclusions, and multiple picture URLs with previews.
 
-Each tab has search and active/inactive filtering. Onboard and edit forms share
-search for a required DMS destination plus supplier, description, and status.
+Each tab has search plus destination-dropdown, type-detail, media, and
+active/inactive filters. Onboard and edit forms share search for a required DMS
+destination plus supplier, description, and status.
 Service inventory does not record price, currency, or rate unit. Viewing
 requires `internal.services.read`; onboarding and edits require
 `internal.services.manage`.

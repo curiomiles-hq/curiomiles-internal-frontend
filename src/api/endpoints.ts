@@ -38,6 +38,7 @@ import type {
   RoleListParams,
   SalesPerformance,
   ServiceInventory,
+  ServiceInventoryDestinationOption,
   ServiceInventoryListParams,
   Trip,
   TripListParams,
@@ -480,10 +481,21 @@ export function listServiceInventory(
       q: params.q,
       type: params.type,
       status: params.status,
+      destinationId: params.destinationId,
+      propertyType: params.propertyType,
+      vehicleType: params.vehicleType,
+      activityCategory: params.activityCategory,
+      media: params.media,
       page: params.page,
       limit: params.limit,
     },
   })
+}
+
+export function listServiceInventoryDestinations(): Promise<ServiceInventoryDestinationOption[]> {
+  return getData<ServiceInventoryDestinationOption[]>(
+    '/internal/service-inventory/destinations',
+  )
 }
 
 export async function getServiceInventoryItem(id: string): Promise<ServiceInventory> {
