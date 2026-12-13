@@ -330,9 +330,10 @@ src/
 - Build with `npm run build`; deploy only `dist/`.
 - On Vercel, the included `vercel.json` rewrites non-file routes to
   `/index.html` so BrowserRouter deep links such as `/login` resolve.
-- Set `VITE_API_BASE_URL` at build time to the deployed backend's `/api/v1`
-  URL, or proxy `/api` to the backend over HTTPS. Relative `/api/v1` calls
-  only work with a dev proxy or a production proxy.
+- `VITE_API_BASE_URL` is the browser-facing API base. A relative `/api/v1`
+  uses the Vite dev proxy locally; production builds prefix it with
+  `VITE_PROXY_TARGET` (the backend origin) so the static app calls the API
+  directly. Set an absolute `VITE_API_BASE_URL` to override this.
 - Terminate TLS at the static host or reverse proxy.
 - Keep the backend's `CORS_ORIGIN` limited to the deployed frontend
   origin(s).
