@@ -261,6 +261,9 @@ export interface LeadNote {
 export interface LeadBooking {
   id: string
   kind: LeadBookingKind
+  tripId: string | null
+  tripTitle: string | null
+  tripCode: string | null
   title: string
   destination: string
   travellers: number | null
@@ -360,6 +363,7 @@ export interface AddLeadNoteInput {
 
 export interface AddLeadBookingInput {
   kind: LeadBookingKind
+  tripId?: string | null
   title: string
   destination?: string
   travellers?: number | null

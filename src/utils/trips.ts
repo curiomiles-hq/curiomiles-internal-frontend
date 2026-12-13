@@ -76,6 +76,19 @@ export function tripDayLabel(day: Pick<TripItineraryDay, 'kind' | 'dayNumber'>):
   return `Day ${day.dayNumber ?? 1}`
 }
 
+export function formatTripBatchRange(batch: {
+  startDate: string
+  endDate: string
+}): string {
+  const format = (value: string) => {
+    const date = new Date(`${value}T00:00:00`)
+    return Number.isNaN(date.getTime())
+      ? value
+      : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+  }
+  return `${format(batch.startDate)} → ${format(batch.endDate)}`
+}
+
 export const TRIP_DAY_COMPONENT_LABELS: Record<TripDayComponentType, string> = {
   stay: 'Stay',
   transfer: 'Transfer',

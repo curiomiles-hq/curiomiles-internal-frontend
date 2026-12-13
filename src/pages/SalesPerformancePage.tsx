@@ -29,6 +29,7 @@ import {
   addLeadBooking,
   getSalesPerformance,
   listFreshLeads,
+  listTripBatches,
   updateFreshLead,
 } from '../api/endpoints'
 import type {
@@ -36,10 +37,13 @@ import type {
   FreshLead,
   LeadBookingKind,
   LeadStatus,
+  Trip,
+  TripBatch,
   UpdateFreshLeadInput,
 } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { PERMISSIONS } from '../auth/permissions'
+import { TripPicker } from '../components/trips/TripPicker'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -57,6 +61,7 @@ import {
   LEAD_STATUS_TONES,
   formatValue,
 } from '../utils/crm'
+import { formatTripBatchRange } from '../utils/trips'
 
 type LeadScope = 'mine' | 'all'
 
@@ -611,9 +616,22 @@ function BookingModal({ lead, onClose }: { lead: FreshLead; onClose: () => void 
   const { pushToast } = useToast()
   const queryClient = useQueryClient()
   const [kind, setKind] = useState<LeadBookingKind>('trip')
+  const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null)
+  const [selectedBatchId, setSelectedBatchId] = useState('')
+  const batchesQuery = useQuery({
+    queryKey: ['trip-batches', selectedTrip?.productId, 'booking'],
+    queryFn: () => listTripBatches(selectedTrip?.productId ?? ''),
+    enabled: Boolean(selectedTrip),
+  })
+  const batches: TripBatch[] = batchesQuery.data ?? []
+  const selectedBatch =
+    batches.find((batch) => batch.id === selectedBatchId) ?? batches[0] ?? null
+  const hasBatches = batches.length > 0
+  const batchDatesPending = Boolean(selectedTrip) && batchesQuery.isLoading
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<BookingFormValues>({
     resolver: zodResolver(bookingSchema),
@@ -645,17 +663,43 @@ function BookingModal({ lead, onClose }: { lead: FreshLead; onClose: () => void 
   const submit = (values: BookingFormValues) => {
     mutation.mutate({
       kind,
+      tripId: kind === 'trip' ? selectedTrip?.productId ?? null : null,
       title: values.title,
       destination: values.destination,
       travellers:
         kind === 'trip' && values.travellers ? Number(values.travellers) : null,
-      startDate: kind === 'trip' ? values.startDate || null : null,
-      endDate: kind === 'trip' ? values.endDate || null : null,
+      startDate:
+        kind === 'trip'
+          ? hasBatches
+            ? selectedBatch?.startDate ?? null
+            : values.startDate || null
+          : null,
+      endDate:
+        kind === 'trip'
+          ? hasBatches
+            ? selectedBatch?.endDate ?? null
+            : values.endDate || null
+          : null,
       serviceType: kind === 'service' ? values.serviceType || null : null,
       serviceDate: kind === 'service' ? values.serviceDate || null : null,
       amount: values.amount ? Number(values.amount) : null,
       notes: values.notes,
     })
+  }
+
+  const selectTrip = (trip: Trip | null) => {
+    setSelectedTrip(trip)
+    setSelectedBatchId('')
+    if (trip) {
+      setValue('title', trip.title, { shouldValidate: true, shouldDirty: true })
+      const primaryDestination = trip.destinations.find((destination) => destination.isPrimary)
+      if (primaryDestination) {
+        setValue('destination', primaryDestination.name, {
+          shouldValidate: true,
+          shouldDirty: true,
+        })
+      }
+    }
   }
 
   return (
@@ -676,6 +720,7 @@ function BookingModal({ lead, onClose }: { lead: FreshLead; onClose: () => void 
             variant="primary"
             icon={<Plus size={14} />}
             loading={mutation.isPending}
+            disabled={batchDatesPending}
           >
             Create booking
           </Button>
@@ -712,6 +757,14 @@ function BookingModal({ lead, onClose }: { lead: FreshLead; onClose: () => void 
           <div className="form-alert">{errorMessage(mutation.error)}</div>
         ) : null}
 
+        {kind === 'trip' ? (
+          <TripPicker
+            selected={selectedTrip}
+            onSelect={selectTrip}
+            label="Map to trip (optional)"
+          />
+        ) : null}
+
         <div className="form-grid two-columns">
           <Field
             label={kind === 'trip' ? 'Trip name' : 'Service booking name'}
@@ -735,7 +788,7 @@ function BookingModal({ lead, onClose }: { lead: FreshLead; onClose: () => void 
         </div>
 
         {kind === 'trip' ? (
-          <div className="form-grid three-columns">
+          <div className={`form-grid ${hasBatches ? 'two-columns' : 'three-columns'}`}>
             <Field label="Travellers" htmlFor="spd-booking-travellers">
               <input
                 id="spd-booking-travellers"
@@ -744,22 +797,41 @@ function BookingModal({ lead, onClose }: { lead: FreshLead; onClose: () => void 
                 {...register('travellers')}
               />
             </Field>
-            <Field label="Start date" htmlFor="spd-booking-start">
-              <input
-                id="spd-booking-start"
-                className="input"
-                type="date"
-                {...register('startDate')}
-              />
-            </Field>
-            <Field label="End date" htmlFor="spd-booking-end">
-              <input
-                id="spd-booking-end"
-                className="input"
-                type="date"
-                {...register('endDate')}
-              />
-            </Field>
+            {hasBatches ? (
+              <Field label="Departure batch" htmlFor="spd-booking-batch">
+                <select
+                  id="spd-booking-batch"
+                  className="select"
+                  value={selectedBatch?.id ?? ''}
+                  onChange={(event) => setSelectedBatchId(event.target.value)}
+                >
+                  {batches.map((batch) => (
+                    <option value={batch.id} key={batch.id}>
+                      {formatTripBatchRange(batch)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            ) : (
+              <>
+                <Field label="Start date" htmlFor="spd-booking-start">
+                  <input
+                    id="spd-booking-start"
+                    className="input"
+                    type="date"
+                    {...register('startDate')}
+                  />
+                </Field>
+                <Field label="End date" htmlFor="spd-booking-end">
+                  <input
+                    id="spd-booking-end"
+                    className="input"
+                    type="date"
+                    {...register('endDate')}
+                  />
+                </Field>
+              </>
+            )}
           </div>
         ) : (
           <div className="form-grid two-columns">
@@ -788,6 +860,16 @@ function BookingModal({ lead, onClose }: { lead: FreshLead; onClose: () => void 
             </Field>
           </div>
         )}
+
+        {kind === 'trip' && selectedTrip ? (
+          <p className="field-hint">
+            {batchDatesPending
+              ? 'Loading departure batches…'
+              : hasBatches
+                ? 'Booking dates come from the selected departure batch.'
+                : 'This trip has no departure batches yet; enter the start and end dates manually.'}
+          </p>
+        ) : null}
 
         <div className="form-grid two-columns">
           <Field label="Amount" htmlFor="spd-booking-amount">

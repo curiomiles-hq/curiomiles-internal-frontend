@@ -69,7 +69,10 @@ Opening a lead enters the lead workspace:
   attributed follow-up thread and follow-up count.
 - **Notes & Remarks** — an internal, timestamped note history.
 - **Create Booking** — separate **Book a Trip** and **Book Services** forms with
-  a booking history for the lead.
+  a booking history for the lead. Trip bookings can search the Trip Catalogue
+  and map a trip; selecting one fills the title and primary destination. When
+  the trip has departure batches, the start/end dates come from the selected
+  batch; trips without batches show manual start/end date fields.
 - Hot-lead toggles, assignment, and status changes (`Follow Up`, `Lost`, `Won`,
   `Unassigned`) are available from the workspace header.
 - Age uses the convention **Fresh 0–24h → Warm 1–3 days → Aging 3–7 days →
@@ -87,9 +90,9 @@ The **SPD** navigation item below CRM opens `/spd`, a team sales view with:
   destination.
 - **Lead management** — defaults to the signed-in user's assigned leads and can
   switch to **All Leads**. Users can search and filter by status, change lead
-  status, toggle the hot flag, add trip or service bookings from a modal, open
-  the opportunity flow, or open the full lead workspace. Manage-only actions
-  require `internal.crm.manage`.
+  status, toggle the hot flag, add trip or service bookings (with trip-catalogue
+  search and mapping) from a modal, open the opportunity flow, or open the full
+  lead workspace. Manage-only actions require `internal.crm.manage`.
 
 ### Trip Catalogue
 
