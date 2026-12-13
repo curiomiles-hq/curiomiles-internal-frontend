@@ -97,7 +97,9 @@ The **Trip Catalogue** page (`/trips`) lists trip products and opens an
 eight-step editor:
 
 1. **Product Detail** — server-generated UUID product ID, operated-by, title,
-   slug, summary, description, visibility, lifecycle, and publish version.
+   slug, summary, description, visibility, lifecycle, publish version, and a
+   Notion-style **Content Block** powered by Editor.js (headings, paragraphs,
+   lists, checklists, quotes, and dividers).
 2. **Trip Setup** — product ID, trip code, trip type, departure mode, and
    multiple DMS city destinations with one primary destination plus start/end
    destination and start/end point fields.

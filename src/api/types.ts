@@ -495,6 +495,18 @@ export interface TripFaq {
   answer: string
 }
 
+export interface TripContentBlock {
+  id: string
+  type: string
+  data: Record<string, unknown>
+}
+
+export interface TripContent {
+  time: number | null
+  version: string
+  blocks: TripContentBlock[]
+}
+
 export interface Trip {
   productId: string
   operatedBy: TripOperatedBy
@@ -523,6 +535,7 @@ export interface Trip {
   reviews: TripReview[]
   tripCaptain: TripCaptain | null
   faqs: TripFaq[]
+  content: TripContent
   createdAt: string
   updatedAt: string
 }
@@ -575,6 +588,7 @@ export interface CreateTripInput {
   reviews?: Array<Omit<TripReview, 'id'> & { id?: string }>
   tripCaptain?: TripCaptain | null
   faqs?: Array<Omit<TripFaq, 'id'> & { id?: string }>
+  content?: TripContent
 }
 
 export type UpdateTripInput = Partial<CreateTripInput>

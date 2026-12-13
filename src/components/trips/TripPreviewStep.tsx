@@ -1,5 +1,6 @@
 import { CalendarDays, Flame, HelpCircle, MapPin, Sparkles, UsersRound } from 'lucide-react'
 
+import type { TripContentBlock } from '../../api/types'
 import { Badge } from '../ui/Badge'
 import {
   TRIP_DEPARTURE_MODE_LABELS,
@@ -89,6 +90,13 @@ export function TripPreviewStep({ form, productId }: TripPreviewStepProps) {
             <p className="trip-preview-description">
               {form.description || 'Add a description in Product Detail to preview it here.'}
             </p>
+            {form.content.blocks.length ? (
+              <div className="trip-preview-content">
+                {form.content.blocks.map((block) => (
+                  <ContentPreviewBlock block={block} key={block.id} />
+                ))}
+              </div>
+            ) : null}
             <div className="trip-preview-facts">
               <div>
                 <span>Product ID</span>
@@ -304,4 +312,84 @@ export function TripPreviewStep({ form, productId }: TripPreviewStepProps) {
       </article>
     </div>
   )
+}
+
+function plainText(value: unknown): string {
+  return typeof value === 'string' ? value.replace(/<[^>]*>/g, '').trim() : ''
+}
+
+function ContentPreviewBlock({ block }: { block: TripContentBlock }) {
+  if (block.type === 'header') {
+    const text = plainText(block.data.text)
+    if (!text) {
+      return null
+    }
+    const level = typeof block.data.level === 'number' ? block.data.level : 2
+    if (level === 1) {
+      return <h2>{text}</h2>
+    }
+    return level === 3 ? <h4>{text}</h4> : <h3>{text}</h3>
+  }
+
+  if (block.type === 'list') {
+    const rawItems = Array.isArray(block.data.items) ? block.data.items : []
+    const items = rawItems
+      .map((item) => {
+        if (typeof item === 'string') {
+          return plainText(item)
+        }
+        if (item && typeof item === 'object' && 'content' in item) {
+          return plainText((item as { content?: unknown }).content)
+        }
+        return ''
+      })
+      .filter(Boolean)
+    if (!items.length) {
+      return null
+    }
+    const listItems = items.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)
+    return block.data.style === 'ordered' ? (
+      <ol className="trip-preview-content-list">{listItems}</ol>
+    ) : (
+      <ul className="trip-preview-content-list">{listItems}</ul>
+    )
+  }
+
+  if (block.type === 'checklist') {
+    const rawItems = Array.isArray(block.data.items) ? block.data.items : []
+    const items = rawItems.map((item, index) => {
+      if (!item || typeof item !== 'object') {
+        return null
+      }
+      const entry = item as { text?: unknown; checked?: unknown }
+      return (
+        <li key={`${plainText(entry.text)}-${index}`}>
+          <span aria-hidden="true">{entry.checked ? '☑' : '☐'}</span>
+          {plainText(entry.text)}
+        </li>
+      )
+    })
+    return items.length ? <ul className="trip-preview-content-checklist">{items}</ul> : null
+  }
+
+  if (block.type === 'quote') {
+    const text = plainText(block.data.text)
+    if (!text) {
+      return null
+    }
+    const caption = plainText(block.data.caption)
+    return (
+      <blockquote className="trip-preview-content-quote">
+        {text}
+        {caption ? <cite>{caption}</cite> : null}
+      </blockquote>
+    )
+  }
+
+  if (block.type === 'delimiter') {
+    return <hr className="trip-preview-content-divider" />
+  }
+
+  const text = plainText(block.data.text)
+  return text ? <p>{text}</p> : null
 }
