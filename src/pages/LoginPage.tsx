@@ -19,6 +19,9 @@ import { GoogleSignInButton } from '../components/GoogleSignInButton'
 import { Button } from '../components/ui/Button'
 import { Field } from '../components/ui/Field'
 
+const PASSWORD_LOGIN_ENABLED =
+  (import.meta.env.VITE_ENABLE_PASSWORD_LOGIN ?? '').trim().toLowerCase() === 'true'
+
 export function LoginPage() {
   const { status, signIn } = useAuth()
   const navigate = useNavigate()
@@ -143,8 +146,9 @@ export function LoginPage() {
             <p className="page-eyebrow">Welcome back</p>
             <h2>Sign in to the workspace</h2>
             <p>
-              Use your Curiomiles Google account, or the password issued by an
-              administrator.
+              {PASSWORD_LOGIN_ENABLED
+                ? 'Use your Curiomiles Google account, or the password issued by an administrator.'
+                : 'Use your Curiomiles Google account to sign in.'}
             </p>
           </div>
 
@@ -154,60 +158,64 @@ export function LoginPage() {
             </div>
           ) : null}
 
-          <form className="login-form" onSubmit={handlePasswordLogin}>
-            <Field label="Work email" htmlFor="login-email">
-              <div className="input-with-icon">
-                <Mail size={16} aria-hidden="true" />
-                <input
-                  id="login-email"
-                  className="input"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="you@curiomiles.com"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-              </div>
-            </Field>
+          {PASSWORD_LOGIN_ENABLED ? (
+            <>
+              <form className="login-form" onSubmit={handlePasswordLogin}>
+                <Field label="Work email" htmlFor="login-email">
+                  <div className="input-with-icon">
+                    <Mail size={16} aria-hidden="true" />
+                    <input
+                      id="login-email"
+                      className="input"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@curiomiles.com"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                    />
+                  </div>
+                </Field>
 
-            <Field label="Password" htmlFor="login-password">
-              <div className="input-with-icon input-with-action">
-                <LockKeyhole size={16} aria-hidden="true" />
-                <input
-                  id="login-password"
-                  className="input"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  placeholder="Your password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                />
-                <button
-                  type="button"
-                  className="input-action"
-                  onClick={() => setShowPassword((visible) => !visible)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                <Field label="Password" htmlFor="login-password">
+                  <div className="input-with-icon input-with-action">
+                    <LockKeyhole size={16} aria-hidden="true" />
+                    <input
+                      id="login-password"
+                      className="input"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      placeholder="Your password"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="input-action"
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                </Field>
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  loading={pending === 'password'}
+                  disabled={pending !== null}
+                  icon={<ArrowRight size={16} />}
+                  className="login-submit"
                 >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
+                  Sign in
+                </Button>
+              </form>
+
+              <div className="login-divider">
+                <span>or continue with</span>
               </div>
-            </Field>
-
-            <Button
-              type="submit"
-              variant="primary"
-              loading={pending === 'password'}
-              disabled={pending !== null}
-              icon={<ArrowRight size={16} />}
-              className="login-submit"
-            >
-              Sign in
-            </Button>
-          </form>
-
-          <div className="login-divider">
-            <span>or continue with</span>
-          </div>
+            </>
+          ) : null}
 
           <GoogleSignInButton
             onCredential={(token) => void handleGoogleLogin(token)}
@@ -225,7 +233,7 @@ export function LoginPage() {
 
         <p className="login-footer">
           Curiomiles internal workspace · Need access? Contact{' '}
-          <strong>pratiyush@curiomiles.com</strong>
+          <strong>founders@curiomiles.com</strong>
         </p>
       </section>
     </div>

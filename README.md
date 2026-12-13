@@ -240,6 +240,7 @@ file — everything here is shipped in the client bundle.
 | `VITE_API_BASE_URL`    | `/api/v1`               | Browser-facing API base path                           |
 | `VITE_PROXY_TARGET`    | `http://localhost:4000` | Backend origin used by the Vite dev proxy              |
 | `VITE_GOOGLE_CLIENT_ID`| empty                   | Google Web OAuth client ID; empty disables Google SSO  |
+| `VITE_ENABLE_PASSWORD_LOGIN` | `false`           | Show the work email/password sign-in form              |
 
 Copy `.env.example` to `.env.local` for local overrides. `.env` and `.env.*`
 files are git-ignored.
@@ -270,7 +271,9 @@ provider.
 
 ## Authentication and sessions
 
-- Login accepts a work email/password or a Google ID token.
+- Login accepts a Google ID token. The work email/password form is hidden
+  unless `VITE_ENABLE_PASSWORD_LOGIN=true`; the backend endpoint remains
+  available either way.
 - The backend returns a short-lived JWT; it is kept in `sessionStorage` under
   `curiomiles.internal.token`, so closing the tab ends the session.
 - On startup the app calls `GET /internal/auth/me` to refresh the user, roles,
