@@ -5361,27 +5361,120 @@ code {
   letter-spacing: 0.06em;
 }
 
-.trip-component-chips {
+.trip-day-components-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.trip-day-component-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trip-day-component {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-muted);
+}
+
+.trip-day-component-order {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.trip-day-component-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--ink-soft);
+}
+
+.trip-day-component-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.trip-day-component-copy strong {
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.trip-day-component-copy span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 9.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trip-day-component-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+}
+
+.trip-day-component-actions .icon-button:disabled,
+.trip-component-first-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.trip-component-first-button {
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.trip-component-add-row {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
 }
 
-.trip-component-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 8px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
+.trip-component-form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 10px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
   background: var(--surface-muted);
-  color: var(--ink-soft);
-  font-size: 9.5px;
 }
 
-.trip-day-components small {
-  color: var(--muted);
-  font-size: 9px;
+.trip-component-form-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.trip-component-form-footer .field-hint {
+  margin: 0;
 }
 
 .trip-list-editors {
@@ -6053,6 +6146,24 @@ code {
   margin-top: 1px;
   color: var(--muted);
   font-size: 10px;
+}
+
+.trip-preview-day-components {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.trip-preview-day-components span {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-muted);
+  color: var(--ink-soft);
+  font-size: 9px;
 }
 
 .trip-preview-day p {

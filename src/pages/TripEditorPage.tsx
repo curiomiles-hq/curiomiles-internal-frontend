@@ -145,7 +145,7 @@ function formFromTrip(trip: Trip): TripFormState {
     itineraryMode: trip.itineraryMode,
     durationDays: trip.durationDays,
     days: trip.itinerary.length
-      ? trip.itinerary
+      ? trip.itinerary.map((day) => ({ ...day, components: day.components ?? [] }))
       : buildItineraryDays(trip.itineraryMode, trip.durationDays, []),
     inclusions: trip.inclusions,
     exclusions: trip.exclusions,
@@ -201,6 +201,7 @@ function payloadFromForm(form: TripFormState): CreateTripInput {
       title: day.title.trim(),
       overnightIn: day.overnightIn.trim(),
       description: day.description.trim(),
+      components: day.components,
     })),
     inclusions: form.inclusions,
     exclusions: form.exclusions,
@@ -712,6 +713,7 @@ function TripEditorForm({ initialTrip }: { initialTrip?: Trip }) {
             mode={form.itineraryMode}
             durationDays={form.durationDays}
             days={form.days}
+            destinations={form.destinations}
             errors={errors}
             onModeChange={handleModeChange}
             onDurationChange={handleDurationChange}

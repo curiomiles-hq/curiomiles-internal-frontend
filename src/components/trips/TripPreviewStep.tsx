@@ -7,6 +7,7 @@ import {
   TRIP_OPERATED_BY_LABELS,
   TRIP_TYPE_LABELS,
   TRIP_VISIBILITY_LABELS,
+  tripComponentSummary,
 } from '../../utils/trips'
 import { StarRating } from './StarRating'
 import type { TripFormState } from './trip-form.types'
@@ -152,6 +153,15 @@ export function TripPreviewStep({ form, productId }: TripPreviewStepProps) {
                       <strong>{day.title || 'Untitled day'}</strong>
                       {day.overnightIn ? <span>Overnight: {day.overnightIn}</span> : null}
                       {day.description ? <p>{day.description}</p> : null}
+                      {day.components.length ? (
+                        <div className="trip-preview-day-components">
+                          {day.components.map((component) => (
+                            <span key={component.id}>
+                              {tripComponentSummary(component, form.destinations)}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                 ))}

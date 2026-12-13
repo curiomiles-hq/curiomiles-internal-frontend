@@ -381,6 +381,58 @@ export type TripItineraryMode =
   | 'starts_with_overnight_journey'
   | 'ends_with_overnight_journey'
 export type TripDayKind = 'start' | 'day' | 'end'
+export type TripDayComponentType = 'stay' | 'transfer' | 'activity' | 'meal'
+export type TripTransferMode = 'roadways' | 'waterways' | 'airways'
+export type TripMeal = 'breakfast' | 'lunch' | 'dinner'
+
+export interface TripStayComponent {
+  id: string
+  type: 'stay'
+  serviceId: string | null
+  name: string
+}
+
+export interface TripTransferComponent {
+  id: string
+  type: 'transfer'
+  fromDestinationId: string
+  toDestinationId: string
+  travelTimeMinutes: number
+  mode: TripTransferMode
+}
+
+export interface TripActivityComponent {
+  id: string
+  type: 'activity'
+  serviceId: string | null
+  name: string
+}
+
+export interface TripMealComponent {
+  id: string
+  type: 'meal'
+  meal: TripMeal
+  title: string
+}
+
+export type TripDayComponent =
+  | TripStayComponent
+  | TripTransferComponent
+  | TripActivityComponent
+  | TripMealComponent
+
+export type TripDayComponentInput =
+  | { id?: string; type: 'stay'; serviceId?: string | null; name: string }
+  | {
+      id?: string
+      type: 'transfer'
+      fromDestinationId: string
+      toDestinationId: string
+      travelTimeMinutes: number
+      mode: TripTransferMode
+    }
+  | { id?: string; type: 'activity'; serviceId?: string | null; name: string }
+  | { id?: string; type: 'meal'; meal: TripMeal; title?: string }
 
 export interface TripDestination {
   cityId: string
@@ -400,6 +452,7 @@ export interface TripItineraryDay {
   title: string
   overnightIn: string
   description: string
+  components: TripDayComponent[]
 }
 
 export interface TripHeroMedia {
@@ -492,6 +545,7 @@ export interface TripItineraryDayInput {
   title?: string
   overnightIn?: string
   description?: string
+  components?: TripDayComponentInput[]
 }
 
 export interface CreateTripInput {

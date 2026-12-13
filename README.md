@@ -103,9 +103,12 @@ eight-step editor:
    destination and start/end point fields.
 3. **Itinerary** — choose starts-on-Day-1, starts-with-overnight-journey, or
    ends-with-overnight-journey mode; set regular day count; edit day title,
-   overnight location, and description. Each day reserves Stay, Transfer,
-   Activity, and Meals component slots; their detailed definitions are pending
-   the next specification.
+   overnight location, and description. Each day accepts ordered Stay, Transfer,
+   Activity, and Meal components. Stays and activities load from Service
+   Inventory; transfers record start/end destinations, travel time in minutes,
+   and a roadways/waterways/airways mode; meals record breakfast/lunch/dinner
+   with an optional note. Components can be reordered or moved first, and
+   multiple can be added in a row.
 4. **Inclusions & Exclusions** — add and remove numbered inclusion/exclusion
    items.
 5. **Media** — desktop and mobile hero image fields with previews. Direct image
