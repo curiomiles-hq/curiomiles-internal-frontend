@@ -105,7 +105,7 @@ const SERVICE_MODULES: ServiceModule[] = [
   {
     key: 'service-inventory',
     name: 'Service Inventory',
-    description: 'Stays, transport, vehicles, and activities available for trip building.',
+    description: 'Stays, vehicles, and activities available for trip building.',
     icon: Boxes,
     tone: 'teal',
     status: 'live',

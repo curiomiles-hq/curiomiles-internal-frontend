@@ -6,7 +6,6 @@ import {
 } from '@tanstack/react-query'
 import {
   BedDouble,
-  Bus,
   Car,
   ImagePlus,
   MapPin,
@@ -35,7 +34,6 @@ import type {
   ServiceRateUnit,
   StayMeal,
   StayPropertyType,
-  TransportMode,
   VehicleType,
 } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
@@ -64,7 +62,6 @@ import {
   SERVICE_TYPE_PLURALS,
   STAY_MEAL_LABELS,
   STAY_PROPERTY_TYPE_LABELS,
-  TRANSPORT_MODE_LABELS,
   VEHICLE_TYPE_LABELS,
   defaultRateUnit,
   serviceDetailsSummary,
@@ -72,7 +69,6 @@ import {
 
 const TYPE_ICONS: Record<ServiceInventoryType, typeof BedDouble> = {
   stay: BedDouble,
-  transport: Bus,
   vehicle: Car,
   activity: Ticket,
 }
@@ -80,7 +76,6 @@ const TYPE_ICONS: Record<ServiceInventoryType, typeof BedDouble> = {
 const STATUS_OPTIONS: ServiceInventoryStatus[] = ['active', 'inactive']
 const RATE_OPTIONS: ServiceRateUnit[] = [
   'per_night',
-  'per_transfer',
   'per_day',
   'per_person',
   'per_group',
@@ -93,14 +88,6 @@ const STAY_TYPES: StayPropertyType[] = [
   'homestay',
   'apartment',
   'guesthouse',
-  'other',
-]
-const TRANSPORT_MODES: TransportMode[] = [
-  'airport_transfer',
-  'rail',
-  'bus',
-  'ferry',
-  'private_transfer',
   'other',
 ]
 const VEHICLE_TYPES: VehicleType[] = ['car', 'suv', 'van', 'coach', 'bus', 'other']
@@ -132,11 +119,6 @@ interface ServiceFormState {
   amenities: string[]
   stayMeals: StayMeal[]
   stayImages: string[]
-  transportMode: TransportMode
-  origin: string
-  destinationPoint: string
-  transportDurationHours: string
-  transportCapacity: string
   vehicleType: VehicleType
   model: string
   registrationNumber: string
@@ -171,19 +153,6 @@ function formFromService(service?: ServiceInventory, type?: ServiceInventoryType
     amenities: service?.stayDetails?.amenities ?? [],
     stayMeals: service?.stayDetails?.meals ?? [],
     stayImages: service?.stayDetails?.images ?? [],
-    transportMode: service?.transportDetails?.mode ?? 'airport_transfer',
-    origin: service?.transportDetails?.origin ?? '',
-    destinationPoint: service?.transportDetails?.destinationPoint ?? '',
-    transportDurationHours:
-      service?.transportDetails?.durationHours !== null &&
-      service?.transportDetails?.durationHours !== undefined
-        ? String(service.transportDetails.durationHours)
-        : '',
-    transportCapacity:
-      service?.transportDetails?.capacity !== null &&
-      service?.transportDetails?.capacity !== undefined
-        ? String(service.transportDetails.capacity)
-        : '',
     vehicleType: service?.vehicleDetails?.vehicleType ?? 'car',
     model: service?.vehicleDetails?.model ?? '',
     registrationNumber: service?.vehicleDetails?.registrationNumber ?? '',
@@ -263,18 +232,6 @@ function buildPayload(
     rateUnit: form.rateUnit,
   } satisfies CreateServiceInventoryInput
 
-  if (type === 'transport') {
-    return {
-      ...pricedCommon,
-      transportDetails: {
-        mode: form.transportMode,
-        origin: form.origin.trim(),
-        destinationPoint: form.destinationPoint.trim(),
-        durationHours: numberOrNull(form.transportDurationHours),
-        capacity: numberOrNull(form.transportCapacity),
-      },
-    }
-  }
   if (type === 'vehicle') {
     return {
       ...pricedCommon,
@@ -334,7 +291,7 @@ export function ServiceInventoryPage() {
       <PageHeader
         eyebrow="Inventory"
         title="Service Inventory"
-        description="Onboard and manage the stays, transport, vehicles, and activities that power Curiomiles trips."
+        description="Onboard and manage the stays, vehicles, and activities that power Curiomiles trips."
         actions={
           canManage ? (
             <Button
@@ -1027,72 +984,6 @@ function ServiceFormModal({
                 <p className="field-hint">
                   Add multiple pictures now; Media Library selection can replace URL input later.
                 </p>
-              </div>
-            </div>
-          ) : null}
-
-          {type === 'transport' ? (
-            <div className="form-stack">
-              <div className="form-grid two-columns">
-                <Field label="Transport mode" htmlFor="transport-mode">
-                  <select
-                    id="transport-mode"
-                    className="select"
-                    value={form.transportMode}
-                    onChange={(event) =>
-                      update({ transportMode: event.target.value as TransportMode })
-                    }
-                  >
-                    {TRANSPORT_MODES.map((value) => (
-                      <option value={value} key={value}>
-                        {TRANSPORT_MODE_LABELS[value]}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="Capacity" htmlFor="transport-capacity">
-                  <input
-                    id="transport-capacity"
-                    className="input"
-                    type="number"
-                    min={1}
-                    value={form.transportCapacity}
-                    onChange={(event) => update({ transportCapacity: event.target.value })}
-                  />
-                </Field>
-              </div>
-              <div className="form-grid three-columns">
-                <Field label="Origin" htmlFor="transport-origin">
-                  <input
-                    id="transport-origin"
-                    className="input"
-                    value={form.origin}
-                    onChange={(event) => update({ origin: event.target.value })}
-                    placeholder="e.g. Airport"
-                  />
-                </Field>
-                <Field label="Destination point" htmlFor="transport-destination">
-                  <input
-                    id="transport-destination"
-                    className="input"
-                    value={form.destinationPoint}
-                    onChange={(event) => update({ destinationPoint: event.target.value })}
-                    placeholder="e.g. City hotels"
-                  />
-                </Field>
-                <Field label="Duration (hours)" htmlFor="transport-duration">
-                  <input
-                    id="transport-duration"
-                    className="input"
-                    type="number"
-                    min={0.1}
-                    step={0.1}
-                    value={form.transportDurationHours}
-                    onChange={(event) =>
-                      update({ transportDurationHours: event.target.value })
-                    }
-                  />
-                </Field>
               </div>
             </div>
           ) : null}

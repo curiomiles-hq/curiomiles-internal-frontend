@@ -132,15 +132,14 @@ management surface for bookable components:
 - **Stays** — property type, star rating, check-in/out, Enter-to-add amenity
   chips, breakfast/lunch/dinner meal checkboxes, and multiple picture URLs with
   previews. Stay onboarding intentionally omits price, currency, and rate unit.
-- **Transport** — mode, route points, duration, and capacity.
 - **Vehicles** — vehicle type, model, registration, seats, driver, and AC.
 - **Activities** — category, duration, difficulty, participant limits, and
   inclusions.
 
 Each tab has search and active/inactive filtering. Onboard and edit forms share
-optional DMS destination search, supplier, description, and status. Transport,
-vehicles, and activities add nullable price, currency, and rate unit fields.
-Viewing requires `internal.services.read`; onboarding and edits require
+optional DMS destination search, supplier, description, and status. Vehicles and
+activities add nullable price, currency, and rate unit fields. Viewing requires
+`internal.services.read`; onboarding and edits require
 `internal.services.manage`.
 
 Seed demo leads, opportunities, assignments, won leads, and bookings from the

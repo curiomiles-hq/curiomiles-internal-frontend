@@ -525,14 +525,9 @@ export interface CreateTripInput {
 
 export type UpdateTripInput = Partial<CreateTripInput>
 
-export type ServiceInventoryType = 'stay' | 'transport' | 'vehicle' | 'activity'
+export type ServiceInventoryType = 'stay' | 'vehicle' | 'activity'
 export type ServiceInventoryStatus = 'active' | 'inactive'
-export type ServiceRateUnit =
-  | 'per_night'
-  | 'per_transfer'
-  | 'per_day'
-  | 'per_person'
-  | 'per_group'
+export type ServiceRateUnit = 'per_night' | 'per_day' | 'per_person' | 'per_group'
 export type StayPropertyType =
   | 'hotel'
   | 'resort'
@@ -542,13 +537,6 @@ export type StayPropertyType =
   | 'guesthouse'
   | 'other'
 export type StayMeal = 'breakfast' | 'lunch' | 'dinner'
-export type TransportMode =
-  | 'airport_transfer'
-  | 'rail'
-  | 'bus'
-  | 'ferry'
-  | 'private_transfer'
-  | 'other'
 export type VehicleType = 'car' | 'suv' | 'van' | 'coach' | 'bus' | 'other'
 export type ActivityCategory =
   | 'sightseeing'
@@ -578,14 +566,6 @@ export interface StayDetails {
   amenities: string[]
   meals: StayMeal[]
   images: string[]
-}
-
-export interface TransportDetails {
-  mode: TransportMode
-  origin: string
-  destinationPoint: string
-  durationHours: number | null
-  capacity: number | null
 }
 
 export interface VehicleDetails {
@@ -618,7 +598,6 @@ export interface ServiceInventory {
   rateUnit: ServiceRateUnit
   status: ServiceInventoryStatus
   stayDetails: StayDetails | null
-  transportDetails: TransportDetails | null
   vehicleDetails: VehicleDetails | null
   activityDetails: ActivityDetails | null
   createdAt: string
@@ -642,7 +621,6 @@ export interface CreateServiceInventoryInput {
   rateUnit?: ServiceRateUnit
   status?: ServiceInventoryStatus
   stayDetails?: StayDetails
-  transportDetails?: TransportDetails
   vehicleDetails?: VehicleDetails
   activityDetails?: ActivityDetails
 }
