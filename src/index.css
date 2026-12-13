@@ -4896,6 +4896,34 @@ code {
 
 /* Trip catalogue ---------------------------------------------------------- */
 
+.trip-table-name {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+
+.trip-table-thumb {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.trip-table-thumb-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .trip-table-title,
 .trip-table-meta {
   display: flex;
@@ -6801,20 +6829,23 @@ code {
   color: var(--muted);
 }
 
-.departures-trip-toolbar {
+.departures-workspace-head {
   display: flex;
-  align-items: flex-end;
-  gap: 18px;
-  flex-wrap: wrap;
-  padding-bottom: 16px;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 14px;
   border-bottom: 1px solid var(--line);
 }
 
-.departures-trip-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 260px;
+.departures-workspace-head h2 {
+  margin-top: 2px;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.departures-empty-selection {
+  padding: 8px;
 }
 
 .departures-trip-summary {
@@ -6822,6 +6853,7 @@ code {
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 16px;
+  margin-top: 14px;
 }
 
 .departures-trip-summary > div {
@@ -7057,15 +7089,6 @@ code {
 }
 
 @media (max-width: 640px) {
-  .departures-trip-toolbar {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .departures-trip-picker {
-    min-width: 0;
-  }
-
   .departures-batch-actions,
   .departures-tab-actions {
     width: 100%;

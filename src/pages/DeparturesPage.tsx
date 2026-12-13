@@ -1,5 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BedDouble, Bus, CalendarDays, Pencil, Plus, Save, Trash2 } from 'lucide-react'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { BedDouble, Bus, CalendarDays, Pencil, Plus, Route, Save, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { errorMessage } from '../api/client'
@@ -21,6 +21,7 @@ import type {
   Trip,
   TripBatch,
   TripCostingLine,
+  TripLifecycle,
 } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { PERMISSIONS } from '../auth/permissions'
@@ -29,10 +30,18 @@ import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Field } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
+import { Pagination } from '../components/ui/Pagination'
+import { SearchInput } from '../components/ui/SearchInput'
 import { Spinner } from '../components/ui/Spinner'
 import { useToast } from '../components/ui/Toast'
+import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { formatDateTime } from '../utils/format'
-import { TRIP_LIFECYCLE_LABELS, TRIP_TYPE_LABELS } from '../utils/trips'
+import {
+  TRIP_DEPARTURE_MODE_LABELS,
+  TRIP_LIFECYCLE_LABELS,
+  TRIP_TYPE_LABELS,
+  TRIP_VISIBILITY_LABELS,
+} from '../utils/trips'
 
 type CostFieldKey = 'costToUs' | 'baseCost' | 'slashedCost' | 'cost'
 
@@ -50,6 +59,14 @@ const SHARING_LABELS: Record<AccommodationSharing, string> = {
   triple: 'Triple sharing',
   other: 'Other',
 }
+
+const LIFECYCLE_TONES: Record<TripLifecycle, 'neutral' | 'warning' | 'success'> = {
+  draft: 'neutral',
+  in_review: 'warning',
+  published: 'success',
+}
+
+const LIFECYCLE_OPTIONS: TripLifecycle[] = ['draft', 'in_review', 'published']
 
 const currency = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 })
 
@@ -88,15 +105,29 @@ function parseAmounts(draft: Record<CostFieldKey, string>): Record<CostFieldKey,
 export function DeparturesPage() {
   const { can } = useAuth()
   const canManage = can(PERMISSIONS.TRIPS_MANAGE)
-  const [selectedTripId, setSelectedTripId] = useState('')
+  const [search, setSearch] = useState('')
+  const [lifecycle, setLifecycle] = useState<TripLifecycle | ''>('')
+  const [page, setPage] = useState(1)
+  const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null)
   const [tab, setTab] = useState<'costing' | 'departures'>('costing')
+  const debouncedSearch = useDebouncedValue(search, 300)
 
   const tripsQuery = useQuery({
-    queryKey: ['trips', 'departures-options'],
-    queryFn: () => listTrips({ limit: 100 }),
+    queryKey: ['trips', 'departures-options', debouncedSearch, lifecycle, page],
+    queryFn: () =>
+      listTrips({
+        q: debouncedSearch || undefined,
+        lifecycle: lifecycle || undefined,
+        page,
+        limit: 10,
+      }),
+    placeholderData: keepPreviousData,
   })
-  const trips = tripsQuery.data?.data ?? []
-  const selectedTrip = trips.find((trip) => trip.productId === selectedTripId) ?? trips[0]
+
+  const selectTrip = (trip: Trip) => {
+    setSelectedTrip(trip)
+    setTab('costing')
+  }
 
   return (
     <div className="page-stack">
@@ -107,80 +138,217 @@ export function DeparturesPage() {
       />
 
       <section className="panel">
+        <div className="table-toolbar">
+          <SearchInput
+            placeholder="Search trips, codes, or destinations…"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value)
+              setPage(1)
+            }}
+            aria-label="Search trips for departures and costing"
+          />
+          <div className="toolbar-filters">
+            <select
+              className="select toolbar-select"
+              value={lifecycle}
+              onChange={(event) => {
+                setLifecycle(event.target.value as TripLifecycle | '')
+                setPage(1)
+              }}
+              aria-label="Filter trips by lifecycle"
+            >
+              <option value="">All lifecycles</option>
+              {LIFECYCLE_OPTIONS.map((value) => (
+                <option value={value} key={value}>
+                  {TRIP_LIFECYCLE_LABELS[value]}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {tripsQuery.isError ? (
+          <div className="form-alert">{errorMessage(tripsQuery.error)}</div>
+        ) : null}
+
         {tripsQuery.isLoading ? (
           <div className="panel-loading">
             <Spinner />
           </div>
-        ) : tripsQuery.isError ? (
-          <div className="form-alert">{errorMessage(tripsQuery.error)}</div>
-        ) : trips.length === 0 ? (
-          <EmptyState
-            icon={<CalendarDays size={22} />}
-            title="No trips in the catalogue"
-            description="Create a trip in the Trip Catalogue before setting departures and costing."
-          />
-        ) : (
+        ) : tripsQuery.data?.data.length ? (
           <>
-            <div className="departures-trip-toolbar">
-              <div className="departures-trip-picker">
-                <label className="field-label" htmlFor="departures-trip">
-                  Trip
-                </label>
-                <select
-                  id="departures-trip"
-                  className="select"
-                  value={selectedTrip?.productId ?? ''}
-                  onChange={(event) => setSelectedTripId(event.target.value)}
-                >
-                  {trips.map((trip) => (
-                    <option value={trip.productId} key={trip.productId}>
-                      {trip.title}
-                      {trip.tripCode ? ` · ${trip.tripCode}` : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {selectedTrip ? <TripSummary trip={selectedTrip} /> : null}
-            </div>
+            <div className="table-wrap">
+              <table className="data-table trip-table">
+                <thead>
+                  <tr>
+                    <th>Trip</th>
+                    <th>Type / code</th>
+                    <th>Destinations</th>
+                    <th>Visibility</th>
+                    <th>Lifecycle</th>
+                    <th>Updated</th>
+                    <th className="align-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tripsQuery.data.data.map((trip) => {
+                    const primaryDestination = trip.destinations.find(
+                      (destination) => destination.isPrimary,
+                    )
+                    const coverImage =
+                      trip.heroMedia.desktopImageUrl || trip.heroMedia.mobileImageUrl
+                    const isSelected = selectedTrip?.productId === trip.productId
 
-            <div className="departures-tabs" role="tablist" aria-label="Departures and costing">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'costing'}
-                className={`departures-tab${tab === 'costing' ? ' is-active' : ''}`}
-                onClick={() => setTab('costing')}
-              >
-                Costing
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'departures'}
-                className={`departures-tab${tab === 'departures' ? ' is-active' : ''}`}
-                onClick={() => setTab('departures')}
-              >
-                Departures
-              </button>
+                    return (
+                      <tr key={trip.productId}>
+                        <td>
+                          <div className="trip-table-name">
+                            <span className="trip-table-thumb">
+                              <Route size={15} />
+                              {coverImage ? (
+                                <img
+                                  className="trip-table-thumb-image"
+                                  src={coverImage}
+                                  alt=""
+                                  onError={(event) => {
+                                    event.currentTarget.style.display = 'none'
+                                  }}
+                                />
+                              ) : null}
+                            </span>
+                            <div className="trip-table-title">
+                              <strong>{trip.title}</strong>
+                              <span>/{trip.slug}</span>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <div className="trip-table-meta">
+                            <span>{TRIP_TYPE_LABELS[trip.tripType]}</span>
+                            <code>{trip.tripCode || 'No trip code'}</code>
+                            <small>{TRIP_DEPARTURE_MODE_LABELS[trip.departureMode]}</small>
+                          </div>
+                        </td>
+                        <td>
+                          {trip.destinations.length ? (
+                            <div className="trip-table-meta">
+                              <span>{primaryDestination?.name ?? 'No primary destination'}</span>
+                              <small>
+                                {trip.destinations.length}{' '}
+                                {trip.destinations.length === 1 ? 'destination' : 'destinations'}
+                              </small>
+                            </div>
+                          ) : (
+                            <span className="muted">Not set</span>
+                          )}
+                        </td>
+                        <td>
+                          <Badge tone={trip.visibility === 'public' ? 'info' : 'neutral'}>
+                            {TRIP_VISIBILITY_LABELS[trip.visibility]}
+                          </Badge>
+                        </td>
+                        <td>
+                          <Badge tone={LIFECYCLE_TONES[trip.lifecycle]}>
+                            {TRIP_LIFECYCLE_LABELS[trip.lifecycle]}
+                          </Badge>
+                        </td>
+                        <td>
+                          <span className="table-date">{formatDateTime(trip.updatedAt)}</span>
+                        </td>
+                        <td className="align-right">
+                          <Button
+                            size="sm"
+                            variant={isSelected ? 'primary' : 'secondary'}
+                            onClick={() => selectTrip(trip)}
+                          >
+                            {isSelected ? 'Selected' : 'Manage'}
+                          </Button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
             </div>
-
-            {selectedTrip && tab === 'costing' ? (
-              <CostingTab
-                key={`costing-${selectedTrip.productId}`}
-                trip={selectedTrip}
-                canManage={canManage}
-              />
-            ) : null}
-            {selectedTrip && tab === 'departures' ? (
-              <BatchesTab
-                key={`batches-${selectedTrip.productId}`}
-                trip={selectedTrip}
-                canManage={canManage}
-              />
-            ) : null}
+            <Pagination meta={{ ...tripsQuery.data.meta, page }} onPageChange={setPage} />
           </>
+        ) : (
+          <EmptyState
+            icon={<Route size={22} />}
+            title="No trips found"
+            description={
+              search || lifecycle
+                ? 'No trips match these filters.'
+                : 'Create a trip in the Trip Catalogue first.'
+            }
+          />
         )}
       </section>
+
+      {selectedTrip ? (
+        <section className="panel departures-workspace">
+          <div className="departures-workspace-head">
+            <div>
+              <p className="page-eyebrow">Selected trip</p>
+              <h2>{selectedTrip.title}</h2>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<X size={14} />}
+              onClick={() => setSelectedTrip(null)}
+            >
+              Close
+            </Button>
+          </div>
+
+          <TripSummary trip={selectedTrip} />
+
+          <div className="departures-tabs" role="tablist" aria-label="Departures and costing">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'costing'}
+              className={`departures-tab${tab === 'costing' ? ' is-active' : ''}`}
+              onClick={() => setTab('costing')}
+            >
+              Costing
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'departures'}
+              className={`departures-tab${tab === 'departures' ? ' is-active' : ''}`}
+              onClick={() => setTab('departures')}
+            >
+              Departures
+            </button>
+          </div>
+
+          {tab === 'costing' ? (
+            <CostingTab
+              key={`costing-${selectedTrip.productId}`}
+              trip={selectedTrip}
+              canManage={canManage}
+            />
+          ) : (
+            <BatchesTab
+              key={`batches-${selectedTrip.productId}`}
+              trip={selectedTrip}
+              canManage={canManage}
+            />
+          )}
+        </section>
+      ) : (
+        <section className="panel departures-empty-selection">
+          <EmptyState
+            icon={<CalendarDays size={22} />}
+            title="Select a trip"
+            description="Choose a trip from the catalogue above to manage its costing and departure batches."
+          />
+        </section>
+      )}
     </div>
   )
 }

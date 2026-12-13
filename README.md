@@ -153,8 +153,9 @@ requires `internal.services.read`; onboarding and edits require
 
 ### Departures & Costing
 
-The **Departures & Costing** page (`/departures`) opens a trip from the
-catalogue and manages its pricing and dated batches:
+The **Departures & Costing** page (`/departures`) shows a searchable,
+lifecycle-filtered trip catalogue table with thumbnails. Selecting **Manage**
+on a trip opens its costing and batch workspace:
 
 - **Costing** — general lines for accommodation (single/double/triple/other
   sharing) or transport vehicles loaded from Service Inventory. A trip uses one
