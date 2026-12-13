@@ -76,6 +76,15 @@ export const ACTIVITY_DIFFICULTY_LABELS: Record<ActivityDifficulty, string> = {
   challenging: 'Challenging',
 }
 
+export function serviceCoverImage(service: ServiceInventory): string | null {
+  return (
+    service.stayDetails?.images[0] ??
+    service.vehicleDetails?.images[0] ??
+    service.activityDetails?.images[0] ??
+    null
+  )
+}
+
 export function serviceDetailsSummary(service: ServiceInventory): string {
   if (service.type === 'stay' && service.stayDetails) {
     const stars = service.stayDetails.starRating

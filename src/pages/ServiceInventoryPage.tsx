@@ -62,6 +62,7 @@ import {
   STAY_MEAL_LABELS,
   STAY_PROPERTY_TYPE_LABELS,
   VEHICLE_TYPE_LABELS,
+  serviceCoverImage,
   serviceDetailsSummary,
 } from '../utils/services'
 
@@ -490,22 +491,32 @@ export function ServiceInventoryPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {servicesQuery.data.data.map((service) => (
-                    <tr key={service.id}>
-                      <td>
-                        <div className="service-inventory-name">
-                          <span className="service-inventory-icon">
-                            {(() => {
-                              const Icon = TYPE_ICONS[service.type]
-                              return <Icon size={15} />
-                            })()}
-                          </span>
-                          <div>
-                            <strong>{service.name}</strong>
-                            <span>{service.description || SERVICE_TYPE_LABELS[service.type]}</span>
+                  {servicesQuery.data.data.map((service) => {
+                    const Icon = TYPE_ICONS[service.type]
+                    const coverImage = serviceCoverImage(service)
+                    return (
+                      <tr key={service.id}>
+                        <td>
+                          <div className="service-inventory-name">
+                            <span className="service-inventory-icon">
+                              <Icon size={15} />
+                              {coverImage ? (
+                                <img
+                                  className="service-inventory-thumb"
+                                  src={coverImage}
+                                  alt=""
+                                  onError={(event) => {
+                                    event.currentTarget.style.display = 'none'
+                                  }}
+                                />
+                              ) : null}
+                            </span>
+                            <div>
+                              <strong>{service.name}</strong>
+                              <span>{service.description || SERVICE_TYPE_LABELS[service.type]}</span>
+                            </div>
                           </div>
-                        </div>
-                      </td>
+                        </td>
                       <td>
                         <span className="service-inventory-detail">
                           {serviceDetailsSummary(service)}
@@ -567,7 +578,8 @@ export function ServiceInventoryPage() {
                         )}
                       </td>
                     </tr>
-                  ))}
+                    )
+                  })}
                 </tbody>
               </table>
             </div>

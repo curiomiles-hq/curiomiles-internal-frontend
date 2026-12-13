@@ -143,8 +143,10 @@ management surface for bookable components:
   inclusions, and multiple picture URLs with previews.
 
 Each tab has search plus destination-dropdown, type-detail, media, and
-active/inactive filters. Onboard and edit forms share search for a required DMS
-destination plus supplier, description, and status.
+active/inactive filters. List rows show the first uploaded picture as a
+thumbnail, falling back to the type icon when a record has no pictures. Onboard
+and edit forms share search for a required DMS destination plus supplier,
+description, and status.
 Service inventory does not record price, currency, or rate unit. Viewing
 requires `internal.services.read`; onboarding and edits require
 `internal.services.manage`.

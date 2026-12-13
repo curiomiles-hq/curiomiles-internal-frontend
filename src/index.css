@@ -6474,14 +6474,24 @@ code {
 }
 
 .service-inventory-icon {
+  position: relative;
   display: grid;
   flex-shrink: 0;
   place-items: center;
   width: 30px;
   height: 30px;
+  overflow: hidden;
   border-radius: 8px;
   background: var(--accent-soft);
   color: var(--accent-strong);
+}
+
+.service-inventory-thumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .service-inventory-name > div {
