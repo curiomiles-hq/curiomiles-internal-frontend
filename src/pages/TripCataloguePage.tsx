@@ -127,12 +127,29 @@ export function TripCataloguePage() {
                     const primaryDestination = trip.destinations.find(
                       (destination) => destination.isPrimary,
                     )
+                    const coverImage =
+                      trip.heroMedia.desktopImageUrl || trip.heroMedia.mobileImageUrl
                     return (
                       <tr key={trip.productId}>
                         <td>
-                          <div className="trip-table-title">
-                            <strong>{trip.title}</strong>
-                            <span>/{trip.slug}</span>
+                          <div className="trip-table-name">
+                            <span className="trip-table-thumb">
+                              <Route size={15} />
+                              {coverImage ? (
+                                <img
+                                  className="trip-table-thumb-image"
+                                  src={coverImage}
+                                  alt=""
+                                  onError={(event) => {
+                                    event.currentTarget.style.display = 'none'
+                                  }}
+                                />
+                              ) : null}
+                            </span>
+                            <div className="trip-table-title">
+                              <strong>{trip.title}</strong>
+                              <span>/{trip.slug}</span>
+                            </div>
                           </div>
                         </td>
                         <td>

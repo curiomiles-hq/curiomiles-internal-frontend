@@ -4,6 +4,7 @@ import {
   Boxes,
   BriefcaseBusiness,
   Building2,
+  CalendarRange,
   Handshake,
   KeyRound,
   LayoutDashboard,
@@ -54,6 +55,12 @@ const NAV_SECTIONS: NavSection[] = [
         to: '/trips',
         label: 'Trip Catalogue',
         icon: Route,
+        permission: PERMISSIONS.TRIPS_READ,
+      },
+      {
+        to: '/departures',
+        label: 'Departures & Costing',
+        icon: CalendarRange,
         permission: PERMISSIONS.TRIPS_READ,
       },
       {
@@ -112,6 +119,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/crm': 'CRM',
   '/spd': 'Sales Performance Dashboard',
   '/trips': 'Trip Catalogue',
+  '/departures': 'Departures & Costing',
   '/service-inventory': 'Service Inventory',
   '/access/users': 'Internal users',
   '/access/departments': 'Departments',

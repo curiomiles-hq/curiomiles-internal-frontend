@@ -60,6 +60,11 @@ const ServiceInventoryPage = lazy(() =>
     default: module.ServiceInventoryPage,
   })),
 )
+const DeparturesPage = lazy(() =>
+  import('./pages/DeparturesPage').then((module) => ({
+    default: module.DeparturesPage,
+  })),
+)
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -143,6 +148,14 @@ export default function App() {
                       element={
                         <RequirePermission permission={PERMISSIONS.SERVICES_READ}>
                           <ServiceInventoryPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="departures"
+                      element={
+                        <RequirePermission permission={PERMISSIONS.TRIPS_READ}>
+                          <DeparturesPage />
                         </RequirePermission>
                       }
                     />

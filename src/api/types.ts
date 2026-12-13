@@ -593,6 +593,85 @@ export interface CreateTripInput {
 
 export type UpdateTripInput = Partial<CreateTripInput>
 
+export type TripCostingCategory = 'accommodation' | 'transport'
+export type AccommodationSharing = 'single' | 'double' | 'triple' | 'other'
+
+export interface TripAccommodationCostingLine {
+  id: string
+  category: 'accommodation'
+  label: string
+  sharing: AccommodationSharing
+  costToUs: number
+  baseCost: number
+  slashedCost: number
+  cost: number
+}
+
+export interface TripTransportCostingLine {
+  id: string
+  category: 'transport'
+  label: string
+  vehicleId: string
+  vehicleName: string
+  costToUs: number
+  baseCost: number
+  slashedCost: number
+  cost: number
+}
+
+export type TripCostingLine = TripAccommodationCostingLine | TripTransportCostingLine
+
+export type TripCostingLineInput =
+  | {
+      id?: string
+      category: 'accommodation'
+      sharing: AccommodationSharing
+      label?: string
+      costToUs: number
+      baseCost: number
+      slashedCost: number
+      cost: number
+    }
+  | {
+      id?: string
+      category: 'transport'
+      vehicleId: string
+      vehicleName?: string
+      label?: string
+      costToUs: number
+      baseCost: number
+      slashedCost: number
+      cost: number
+    }
+
+export interface TripCosting {
+  tripId: string
+  lines: TripCostingLine[]
+  updatedAt: string | null
+}
+
+export interface TripBatch {
+  id: string
+  tripId: string
+  startDate: string
+  endDate: string
+  lines: TripCostingLine[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CreateTripBatchInput {
+  startDate: string
+  endDate: string
+  lines?: TripCostingLineInput[]
+}
+
+export interface UpdateTripBatchInput {
+  startDate?: string
+  endDate?: string
+  lines?: TripCostingLineInput[]
+}
+
 export type ServiceInventoryType = 'stay' | 'vehicle' | 'activity'
 export type ServiceInventoryStatus = 'active' | 'inactive'
 export type StayPropertyType =
