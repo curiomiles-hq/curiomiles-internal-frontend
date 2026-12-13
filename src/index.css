@@ -400,6 +400,10 @@ code {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.form-grid.four-columns {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .form-section {
   border-top: 1px solid var(--line);
   padding-top: 16px;
@@ -3404,7 +3408,8 @@ code {
   }
 
   .form-grid.two-columns,
-  .form-grid.three-columns {
+  .form-grid.three-columns,
+  .form-grid.four-columns {
     grid-template-columns: 1fr;
   }
 
@@ -6794,4 +6799,275 @@ code {
 
 .content-block-editor [contenteditable='true'][data-placeholder]::before {
   color: var(--muted);
+}
+
+.departures-trip-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.departures-trip-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 260px;
+}
+
+.departures-trip-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.departures-trip-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.departures-trip-summary span {
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.departures-trip-summary strong {
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.departures-trip-destinations {
+  max-width: 380px;
+}
+
+.departures-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 14px 0;
+}
+
+.departures-tab {
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.departures-tab.is-active {
+  border-color: color-mix(in srgb, var(--accent) 45%, white);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.departures-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.departures-tab-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.departures-tab-head h3 {
+  font-size: 14px;
+}
+
+.departures-tab-head h4 {
+  font-size: 12.5px;
+}
+
+.departures-tab-head p {
+  max-width: 640px;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.departures-tab-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.costing-lines-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.costing-line-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.costing-line-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.costing-line-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.costing-line-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.costing-line-title strong {
+  font-size: 11.5px;
+}
+
+.costing-line-title span {
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+.costing-line-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.costing-line-amounts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.costing-line-amounts div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.costing-line-amounts span {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.costing-line-amounts strong {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.departures-batch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.departures-batch-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.departures-batch-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.departures-batch-dates {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.departures-batch-dates > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.departures-batch-dates strong {
+  font-size: 12px;
+}
+
+.departures-batch-dates span {
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+.departures-batch-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.departures-batch-costing {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.departures-batch-costing-summary {
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+
+.departures-batch-form {
+  margin-bottom: 4px;
+}
+
+@media (max-width: 900px) {
+  .costing-line-amounts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .departures-trip-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .departures-trip-picker {
+    min-width: 0;
+  }
+
+  .departures-batch-actions,
+  .departures-tab-actions {
+    width: 100%;
+  }
 }

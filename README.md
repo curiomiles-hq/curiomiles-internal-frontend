@@ -151,6 +151,22 @@ Service inventory does not record price, currency, or rate unit. Viewing
 requires `internal.services.read`; onboarding and edits require
 `internal.services.manage`.
 
+### Departures & Costing
+
+The **Departures & Costing** page (`/departures`) opens a trip from the
+catalogue and manages its pricing and dated batches:
+
+- **Costing** — general lines for accommodation (single/double/triple/other
+  sharing) or transport vehicles loaded from Service Inventory. A trip uses one
+  costing basis at a time: accommodation or transport, never both. Each line
+  shows its own Cost to us, Base cost, Slashed cost, and Cost.
+- **Departures** — create batches with a start and end date. New batches copy
+  the general costing, and every batch card lists each accommodation/transport
+  option with its own costs. Each batch can be given dynamic costing, or the
+  general costing can be applied to all batches at once.
+
+Read access uses `internal.trips.read`; editing uses `internal.trips.manage`.
+
 Seed demo leads, opportunities, assignments, won leads, and bookings from the
 backend repository:
 

@@ -41,7 +41,12 @@ import type {
   ServiceInventoryDestinationOption,
   ServiceInventoryListParams,
   Trip,
+  CreateTripBatchInput,
+  TripBatch,
+  TripCosting,
+  TripCostingLineInput,
   TripListParams,
+  UpdateTripBatchInput,
   UpdateCityInput,
   UpdateDepartmentInput,
   UpdateDesignationInput,
@@ -468,6 +473,64 @@ export async function updateTrip(productId: string, input: UpdateTripInput): Pro
     method: 'PATCH',
     body: input,
   })
+  return response.data
+}
+
+// Departures & costing ----------------------------------------------------
+
+export function getTripCosting(tripId: string): Promise<TripCosting> {
+  return getData<TripCosting>(`/internal/trips/${tripId}/costing`)
+}
+
+export async function updateTripCosting(
+  tripId: string,
+  lines: TripCostingLineInput[],
+): Promise<TripCosting> {
+  const response = await apiRequest<DataEnvelope<TripCosting>>(
+    `/internal/trips/${tripId}/costing`,
+    { method: 'PUT', body: { lines } },
+  )
+  return response.data
+}
+
+export function listTripBatches(tripId: string): Promise<TripBatch[]> {
+  return getData<TripBatch[]>(`/internal/trips/${tripId}/departures`)
+}
+
+export async function createTripBatch(
+  tripId: string,
+  input: CreateTripBatchInput,
+): Promise<TripBatch> {
+  const response = await apiRequest<DataEnvelope<TripBatch>>(
+    `/internal/trips/${tripId}/departures`,
+    { method: 'POST', body: input },
+  )
+  return response.data
+}
+
+export async function updateTripBatch(
+  tripId: string,
+  batchId: string,
+  input: UpdateTripBatchInput,
+): Promise<TripBatch> {
+  const response = await apiRequest<DataEnvelope<TripBatch>>(
+    `/internal/trips/${tripId}/departures/${batchId}`,
+    { method: 'PATCH', body: input },
+  )
+  return response.data
+}
+
+export async function deleteTripBatch(tripId: string, batchId: string): Promise<void> {
+  await apiRequest(`/internal/trips/${tripId}/departures/${batchId}`, {
+    method: 'DELETE',
+  })
+}
+
+export async function replicateTripCosting(tripId: string): Promise<TripBatch[]> {
+  const response = await apiRequest<DataEnvelope<TripBatch[]>>(
+    `/internal/trips/${tripId}/departures/replicate-costing`,
+    { method: 'POST' },
+  )
   return response.data
 }
 
