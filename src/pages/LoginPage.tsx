@@ -5,9 +5,6 @@ import {
   Globe2,
   LockKeyhole,
   Mail,
-  MapPinned,
-  ShieldCheck,
-  Users,
 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
@@ -94,40 +91,6 @@ export function LoginPage() {
         <div className="login-brand-copy">
           <p className="login-eyebrow">Operations workspace</p>
           <h1>Keep every mile of the business moving.</h1>
-          <p>
-            One place for destination operations, team access, and the people who
-            keep Curiomiles running.
-          </p>
-        </div>
-
-        <div className="login-feature-list">
-          <div className="login-feature">
-            <span>
-              <MapPinned size={18} />
-            </span>
-            <div>
-              <strong>Destination Management System</strong>
-              <p>Curate city destinations from the geographic reference dataset.</p>
-            </div>
-          </div>
-          <div className="login-feature">
-            <span>
-              <Users size={18} />
-            </span>
-            <div>
-              <strong>Teams, roles, and access</strong>
-              <p>Organize departments, designations, groups, and permissions.</p>
-            </div>
-          </div>
-          <div className="login-feature">
-            <span>
-              <ShieldCheck size={18} />
-            </span>
-            <div>
-              <strong>Company-account security</strong>
-              <p>Google SSO restricted to the Curiomiles workspace.</p>
-            </div>
-          </div>
         </div>
 
         <p className="login-brand-footer">
