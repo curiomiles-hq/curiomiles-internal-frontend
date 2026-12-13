@@ -92,6 +92,16 @@ const SERVICE_MODULES: ServiceModule[] = [
     permission: PERMISSIONS.CRM_READ,
   },
   {
+    key: 'trips',
+    name: 'Trip Catalogue',
+    description: 'Trip products, destinations, day-wise itineraries, and inclusions.',
+    icon: Route,
+    tone: 'gold',
+    status: 'live',
+    to: '/trips',
+    permission: PERMISSIONS.TRIPS_READ,
+  },
+  {
     key: 'cms',
     name: 'CMS',
     description: 'Website pages, content, media, SEO, and publishing.',

@@ -11,6 +11,8 @@ export const PERMISSIONS = {
   GROUPS_MANAGE: 'internal.groups.manage',
   CRM_READ: 'internal.crm.read',
   CRM_MANAGE: 'internal.crm.manage',
+  TRIPS_READ: 'internal.trips.read',
+  TRIPS_MANAGE: 'internal.trips.manage',
 } as const
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS]

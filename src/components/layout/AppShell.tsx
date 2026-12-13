@@ -9,6 +9,7 @@ import {
   LogOut,
   MapPin,
   Menu,
+  Route,
   ShieldCheck,
   Users,
   UsersRound,
@@ -47,6 +48,12 @@ const NAV_SECTIONS: NavSection[] = [
         label: 'SPD',
         icon: BarChart3,
         permission: PERMISSIONS.CRM_READ,
+      },
+      {
+        to: '/trips',
+        label: 'Trip Catalogue',
+        icon: Route,
+        permission: PERMISSIONS.TRIPS_READ,
       },
     ],
   },
@@ -97,6 +104,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/destinations': 'Destination Management System',
   '/crm': 'CRM',
   '/spd': 'Sales Performance Dashboard',
+  '/trips': 'Trip Catalogue',
   '/access/users': 'Internal users',
   '/access/departments': 'Departments',
   '/access/designations': 'Designations',
@@ -130,7 +138,9 @@ export function AppShell() {
 
   const pageTitle = location.pathname.startsWith('/crm/leads/')
     ? 'Lead workspace'
-    : (PAGE_TITLES[location.pathname] ?? 'Curiomiles')
+    : location.pathname.startsWith('/trips')
+      ? 'Trip Catalogue'
+      : (PAGE_TITLES[location.pathname] ?? 'Curiomiles')
   const isSuperAdmin = permissions.includes('*')
 
   const handleSignOut = () => {
