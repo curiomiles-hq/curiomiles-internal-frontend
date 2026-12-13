@@ -402,6 +402,46 @@ export interface TripItineraryDay {
   description: string
 }
 
+export interface TripHeroMedia {
+  desktopImageUrl: string
+  desktopImageAlt: string
+  mobileImageUrl: string
+  mobileImageAlt: string
+}
+
+export interface TripFomoBadges {
+  womenTravellersInterested: boolean
+  seatsLeft: number | null
+  peopleInterested: number | null
+  almostBooked: boolean
+}
+
+export interface TripVibeMeter {
+  rating: number
+  description: string
+  fomo: TripFomoBadges
+}
+
+export interface TripReview {
+  id: string
+  reviewerName: string
+  rating: number
+  title: string
+  comment: string
+}
+
+export interface TripCaptain {
+  name: string
+  phone: string
+  email: string
+}
+
+export interface TripFaq {
+  id: string
+  question: string
+  answer: string
+}
+
 export interface Trip {
   productId: string
   operatedBy: TripOperatedBy
@@ -425,6 +465,11 @@ export interface Trip {
   itinerary: TripItineraryDay[]
   inclusions: string[]
   exclusions: string[]
+  heroMedia: TripHeroMedia
+  vibeMeter: TripVibeMeter
+  reviews: TripReview[]
+  tripCaptain: TripCaptain | null
+  faqs: TripFaq[]
   createdAt: string
   updatedAt: string
 }
@@ -471,6 +516,11 @@ export interface CreateTripInput {
   itinerary?: TripItineraryDayInput[]
   inclusions?: string[]
   exclusions?: string[]
+  heroMedia?: TripHeroMedia
+  vibeMeter?: TripVibeMeter
+  reviews?: Array<Omit<TripReview, 'id'> & { id?: string }>
+  tripCaptain?: TripCaptain | null
+  faqs?: Array<Omit<TripFaq, 'id'> & { id?: string }>
 }
 
 export type UpdateTripInput = Partial<CreateTripInput>

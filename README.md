@@ -39,6 +39,11 @@ Management System, CRM, Sales Performance Dashboard, Trip Catalogue, and Team &
 Access are live, with CMS, bookings, itineraries, suppliers, finance, analytics,
 marketing, support, and integrations marked as planned.
 
+The Trip Catalogue editor includes Media, Vibe Meter, Reviews/Captain/FAQ, and a
+full Preview/Publish step. Media Library, Review Management, and Trip Captain
+service integrations are intentionally represented by manual inputs/notes until
+those services exist.
+
 ### CRM
 
 The CRM screen has two tabs:
@@ -86,8 +91,8 @@ The **SPD** navigation item below CRM opens `/spd`, a team sales view with:
 
 ### Trip Catalogue
 
-The **Trip Catalogue** page (`/trips`) lists trip products and opens a four-step
-editor:
+The **Trip Catalogue** page (`/trips`) lists trip products and opens an
+eight-step editor:
 
 1. **Product Detail** — server-generated UUID product ID, operated-by, title,
    slug, summary, description, visibility, lifecycle, and publish version.
@@ -101,10 +106,21 @@ editor:
    the next specification.
 4. **Inclusions & Exclusions** — add and remove numbered inclusion/exclusion
    items.
+5. **Media** — desktop and mobile hero image fields with previews. Direct image
+   URLs are used until the Media Library service is connected.
+6. **Vibe Meter** — “Is this trip for me?” copy, a 1–5 star rating, and optional
+   FOMO badges for women-traveller interest, seats left, interested people, and
+   almost booked.
+7. **Reviews & FAQ** — manually seed multiple reviews, attach a trip captain
+   snapshot, and add trip FAQs. Review Management and Trip Captain service
+   integrations are pending.
+8. **Preview & Publish** — preview the assembled trip page, then **Publish trip**
+   or **Save as Draft**.
 
-The editor supports **Save as Draft** from every step and Continue validates the
-current step before saving. Catalogue management requires
-`internal.trips.manage`; read access uses `internal.trips.read`.
+The editor supports **Save as Draft** from every step, validates the current step
+before Continue, and requires confirmation of earlier sections before publishing.
+Catalogue management requires `internal.trips.manage`; read access uses
+`internal.trips.read`.
 
 Seed demo leads, opportunities, assignments, won leads, and bookings from the
 backend repository:

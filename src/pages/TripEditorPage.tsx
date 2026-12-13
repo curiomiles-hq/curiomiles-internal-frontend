@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
   ArrowRight,
@@ -16,6 +16,7 @@ import { createTrip, getTrip, updateTrip } from '../api/endpoints'
 import type {
   CreateTripInput,
   Trip,
+  TripCaptain,
   TripDepartureMode,
   TripDestination,
   TripItineraryDay,
@@ -27,6 +28,11 @@ import type {
 } from '../api/types'
 import { DestinationStep } from '../components/trips/DestinationStep'
 import { ItineraryStep } from '../components/trips/ItineraryStep'
+import { MediaStep } from '../components/trips/MediaStep'
+import { ReviewsFaqStep } from '../components/trips/ReviewsFaqStep'
+import { TripPreviewStep } from '../components/trips/TripPreviewStep'
+import { VibeMeterStep } from '../components/trips/VibeMeterStep'
+import type { TripFormState } from '../components/trips/trip-form.types'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Field } from '../components/ui/Field'
@@ -48,7 +54,22 @@ const STEPS = [
   { id: 2, label: 'Trip Setup' },
   { id: 3, label: 'Itinerary' },
   { id: 4, label: 'Inclusions & Exclusions' },
+  { id: 5, label: 'Media' },
+  { id: 6, label: 'Vibe Meter' },
+  { id: 7, label: 'Reviews & FAQ' },
+  { id: 8, label: 'Preview & Publish' },
 ]
+
+const STEP_COPY: Record<number, string> = {
+  1: 'Set the product identity, visibility, and publishing state.',
+  2: 'Configure the trip code, format, and destinations from DMS.',
+  3: 'Build the day-by-day itinerary around the journey shape.',
+  4: 'Add the commercial inclusions and exclusions for this trip.',
+  5: 'Choose desktop and mobile hero images for the trip page.',
+  6: 'Set the “Is this trip for me?” vibe, rating, and FOMO badges.',
+  7: 'Attach the trip captain, seed reviews, and answer common questions.',
+  8: 'Review the full trip page before publishing or saving a draft.',
+}
 
 const OPERATED_BY_OPTIONS: TripOperatedBy[] = ['in_house', 'partner']
 const VISIBILITY_OPTIONS: TripVisibility[] = ['public', 'internal']
@@ -56,29 +77,7 @@ const LIFECYCLE_OPTIONS: TripLifecycle[] = ['draft', 'in_review', 'published']
 const TYPE_OPTIONS: TripType[] = ['community', 'customised']
 const DEPARTURE_OPTIONS: TripDepartureMode[] = ['fixed_dates', 'on_request']
 
-interface TripFormState {
-  operatedBy: TripOperatedBy
-  title: string
-  slug: string
-  summary: string
-  description: string
-  visibility: TripVisibility
-  lifecycle: TripLifecycle
-  publishVersion: string
-  tripCode: string
-  tripType: TripType
-  departureMode: TripDepartureMode
-  destinations: TripDestination[]
-  startDestinationId: string
-  endDestinationId: string
-  startPoint: string
-  endPoint: string
-  itineraryMode: TripItineraryMode
-  durationDays: number
-  days: TripItineraryDay[]
-  inclusions: string[]
-  exclusions: string[]
-}
+const EMPTY_CAPTAIN: TripCaptain = { name: '', phone: '', email: '' }
 
 function emptyForm(): TripFormState {
   return {
@@ -103,6 +102,25 @@ function emptyForm(): TripFormState {
     days: buildItineraryDays('starts_on_day_1', 4, []),
     inclusions: [],
     exclusions: [],
+    heroMedia: {
+      desktopImageUrl: '',
+      desktopImageAlt: '',
+      mobileImageUrl: '',
+      mobileImageAlt: '',
+    },
+    vibeMeter: {
+      rating: 0,
+      description: '',
+      fomo: {
+        womenTravellersInterested: false,
+        seatsLeft: null,
+        peopleInterested: null,
+        almostBooked: false,
+      },
+    },
+    reviews: [],
+    tripCaptain: { ...EMPTY_CAPTAIN },
+    faqs: [],
   }
 }
 
@@ -131,6 +149,25 @@ function formFromTrip(trip: Trip): TripFormState {
       : buildItineraryDays(trip.itineraryMode, trip.durationDays, []),
     inclusions: trip.inclusions,
     exclusions: trip.exclusions,
+    heroMedia: trip.heroMedia ?? {
+      desktopImageUrl: '',
+      desktopImageAlt: '',
+      mobileImageUrl: '',
+      mobileImageAlt: '',
+    },
+    vibeMeter: trip.vibeMeter ?? {
+      rating: 0,
+      description: '',
+      fomo: {
+        womenTravellersInterested: false,
+        seatsLeft: null,
+        peopleInterested: null,
+        almostBooked: false,
+      },
+    },
+    reviews: trip.reviews ?? [],
+    tripCaptain: trip.tripCaptain ?? { ...EMPTY_CAPTAIN },
+    faqs: trip.faqs ?? [],
   }
 }
 
@@ -167,6 +204,14 @@ function payloadFromForm(form: TripFormState): CreateTripInput {
     })),
     inclusions: form.inclusions,
     exclusions: form.exclusions,
+    heroMedia: form.heroMedia,
+    vibeMeter: form.vibeMeter,
+    reviews: form.reviews,
+    tripCaptain:
+      form.tripCaptain.name || form.tripCaptain.phone || form.tripCaptain.email
+        ? form.tripCaptain
+        : null,
+    faqs: form.faqs,
   }
 }
 
@@ -216,6 +261,10 @@ function validateForm(
     }
   }
 
+  if (step === 6 && form.vibeMeter.rating < 1) {
+    errors.vibeRating = 'Choose a star rating between 1 and 5.'
+  }
+
   return errors
 }
 
@@ -260,18 +309,22 @@ export function TripEditorPage() {
 function TripEditorForm({ initialTrip }: { initialTrip?: Trip }) {
   const { pushToast } = useToast()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [productId, setProductId] = useState(initialTrip?.productId ?? '')
   const [form, setForm] = useState<TripFormState>(() =>
     initialTrip ? formFromTrip(initialTrip) : emptyForm(),
   )
   const [slugEdited, setSlugEdited] = useState(Boolean(initialTrip))
   const [step, setStep] = useState(1)
-  const [maxStep, setMaxStep] = useState(initialTrip ? 4 : 1)
+  const [maxStep, setMaxStep] = useState(initialTrip ? 8 : 1)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const saveMutation = useMutation({
-    mutationFn: async () => {
-      const payload = payloadFromForm(form)
+    mutationFn: async (lifecycleOverride?: TripLifecycle) => {
+      const payload = {
+        ...payloadFromForm(form),
+        lifecycle: lifecycleOverride ?? form.lifecycle,
+      }
       return productId ? updateTrip(productId, payload) : createTrip(payload)
     },
   })
@@ -357,8 +410,17 @@ function TripEditorForm({ initialTrip }: { initialTrip?: Trip }) {
     }))
   }
 
-  const save = async (action: 'draft' | 'continue') => {
-    const nextErrors = validateForm(form, step, action)
+  const save = async (action: 'draft' | 'continue' | 'publish') => {
+    const validationMode = action === 'draft' ? 'draft' : 'continue'
+    const nextErrors =
+      action === 'publish'
+        ? {
+            ...validateForm(form, 1, 'continue'),
+            ...validateForm(form, 2, 'continue'),
+            ...validateForm(form, 3, 'continue'),
+            ...validateForm(form, 6, 'continue'),
+          }
+        : validateForm(form, step, validationMode)
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) {
       pushToast('Complete the required fields before saving.', 'error')
@@ -366,24 +428,32 @@ function TripEditorForm({ initialTrip }: { initialTrip?: Trip }) {
     }
 
     try {
-      const saved = await saveMutation.mutateAsync()
+      const saved = await saveMutation.mutateAsync(
+        action === 'publish' ? 'published' : action === 'draft' ? 'draft' : undefined,
+      )
       setProductId(saved.productId)
       setForm(formFromTrip(saved))
+      void queryClient.invalidateQueries({ queryKey: ['trips'] })
 
       if (action === 'draft') {
         pushToast('Trip draft saved.')
+        if (step === 8) {
+          navigate('/trips')
+        }
         return
       }
 
-      if (step < 4) {
+      if (action === 'publish') {
+        pushToast('Trip published to the catalogue.')
+        navigate('/trips')
+        return
+      }
+
+      if (step < 8) {
         setStep(step + 1)
         setMaxStep(Math.max(maxStep, step + 1))
         pushToast('Trip step saved.')
-        return
       }
-
-      pushToast('Trip saved to the catalogue.')
-      navigate('/trips')
     } catch (error) {
       pushToast(errorMessage(error), 'error')
     }
@@ -422,17 +492,9 @@ function TripEditorForm({ initialTrip }: { initialTrip?: Trip }) {
       <section className="panel trip-editor-panel">
         <div className="trip-editor-heading">
           <div>
-            <p className="page-eyebrow">Step {step} of 4</p>
+            <p className="page-eyebrow">Step {step} of 8</p>
             <h2>{STEPS.find((entry) => entry.id === step)?.label}</h2>
-            <p>
-              {step === 1
-                ? 'Set the product identity, visibility, and publishing state.'
-                : step === 2
-                  ? 'Configure the trip code, format, and destinations from DMS.'
-                  : step === 3
-                    ? 'Build the day-by-day itinerary around the journey shape.'
-                    : 'Add the commercial inclusions and exclusions for this trip.'}
-            </p>
+            <p>{STEP_COPY[step]}</p>
           </div>
           <div className="trip-editor-badges">
             {productId ? <Badge tone="accent">Product saved</Badge> : null}
@@ -676,6 +738,38 @@ function TripEditorForm({ initialTrip }: { initialTrip?: Trip }) {
           </div>
         ) : null}
 
+        {step === 5 ? (
+          <MediaStep
+            media={form.heroMedia}
+            onChange={(patch) =>
+              updateForm({ heroMedia: { ...form.heroMedia, ...patch } })
+            }
+          />
+        ) : null}
+
+        {step === 6 ? (
+          <VibeMeterStep
+            vibeMeter={form.vibeMeter}
+            errors={errors}
+            onChange={(patch) =>
+              updateForm({ vibeMeter: { ...form.vibeMeter, ...patch } })
+            }
+          />
+        ) : null}
+
+        {step === 7 ? (
+          <ReviewsFaqStep
+            reviews={form.reviews}
+            tripCaptain={form.tripCaptain}
+            faqs={form.faqs}
+            onReviewsChange={(reviews) => updateForm({ reviews })}
+            onCaptainChange={(tripCaptain) => updateForm({ tripCaptain })}
+            onFaqsChange={(faqs) => updateForm({ faqs })}
+          />
+        ) : null}
+
+        {step === 8 ? <TripPreviewStep form={form} productId={productId} /> : null}
+
         <div className="trip-editor-footer">
           <div>
             {step > 1 ? (
@@ -698,14 +792,25 @@ function TripEditorForm({ initialTrip }: { initialTrip?: Trip }) {
             >
               Save as Draft
             </Button>
-            <Button
-              variant="primary"
-              icon={step === 4 ? <Check size={14} /> : <ArrowRight size={14} />}
-              onClick={() => void save('continue')}
-              loading={saveMutation.isPending}
-            >
-              {step === 4 ? 'Save trip' : 'Continue'}
-            </Button>
+            {step < 8 ? (
+              <Button
+                variant="primary"
+                icon={<ArrowRight size={14} />}
+                onClick={() => void save('continue')}
+                loading={saveMutation.isPending}
+              >
+                Continue
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                icon={<Check size={14} />}
+                onClick={() => void save('publish')}
+                loading={saveMutation.isPending}
+              >
+                Publish trip
+              </Button>
+            )}
           </div>
         </div>
       </section>
