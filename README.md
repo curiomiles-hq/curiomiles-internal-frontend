@@ -43,7 +43,8 @@ src/
 ├── api/
 │   ├── client.ts            # fetch wrapper, ApiError, production API base
 │   ├── stays.ts             # stays + options/amenities endpoints
-│   └── transports.ts        # transports list/create/update endpoints
+│   ├── transports.ts        # transports list/create/update endpoints
+│   └── activities.ts        # activities list/create/update endpoints
 ├── components/
 │   ├── ui/                  # shadcn/ui components
 │   ├── supply/
@@ -52,7 +53,10 @@ src/
 │   │   ├── stay-form-dialog.tsx # add/edit stay dialog
 │   │   ├── transport-card.tsx        # transport listing card + edit action
 │   │   ├── transport-filters.tsx     # transport filter controls
-│   │   └── transport-form-dialog.tsx # add/edit transport dialog
+│   │   ├── transport-form-dialog.tsx # add/edit transport dialog
+│   │   ├── activity-card.tsx         # activity listing card + edit action
+│   │   ├── activity-filters.tsx      # activity filter controls
+│   │   └── activity-form-dialog.tsx  # add/edit activity dialog
 │   ├── phone-number-field.tsx # country code + national number input
 │   ├── app-layout.tsx       # Sidebar shell + top bar + Outlet
 │   ├── app-sidebar.tsx      # Sidebar navigation (Home, Supply subsections)
@@ -74,8 +78,10 @@ src/
 │       ├── transport-page.tsx     # Transport listing, filters, pagination
 │       ├── transport-data.ts      # transport DTO types + kind/driven-by enums
 │       ├── transport-filter-state.ts
-│       ├── supply-placeholder-page.tsx
-│       └── activities-page.tsx
+│       ├── activities-page.tsx    # Activities listing, filters, pagination
+│       ├── activity-data.ts       # activity DTO types, categories, duration labels
+│       ├── activity-filter-state.ts
+│       └── supply-placeholder-page.tsx
 ├── App.tsx                  # Routes
 ├── main.tsx                 # Browser entry (router, theme, tooltip providers)
 ├── index.css                # Tailwind import + shadcn theme tokens
@@ -136,6 +142,24 @@ components.json              # shadcn/ui configuration
   media service will supply photo selection later.
 - Data is stored in MongoDB (`supply_transports`); seed local data with the
   backend's `npm run seed:transports-sample`.
+
+## Supply — Activities
+
+- `/supply/activities` lists activities from the backend
+  (`GET /api/v1/supply/activities`) with server-side search by name, destination,
+  category, and duration filters (destination options come from API facets), and
+  pagination.
+- **Add activity** opens a dialog to create an activity
+  (`POST /api/v1/supply/activities`) with name, destination, category, start
+  location, end location, duration, description, and photos. Duration is sent as
+  `durationMinutes` (`240` Half Day / `480` Full Day) and displayed as
+  Full Day (8 Hrs)/Half Day (4 Hrs).
+- **Edit** on each activity card opens the same dialog prefilled
+  (`PATCH /api/v1/supply/activities/:id`).
+- Photos: **Add photo** opens a media-gallery/upload placeholder dialog; the
+  media service will supply photo selection later.
+- Data is stored in MongoDB (`supply_activities`); seed local data with the
+  backend's `npm run seed:activities-sample`.
 
 ## shadcn/ui
 
