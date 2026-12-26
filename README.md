@@ -41,20 +41,39 @@ to `VITE_PROXY_TARGET` (default `http://localhost:4000`).
 ```
 src/
 ├── components/
-│   ├── ui/                  # shadcn/ui components (button, card, badge, ...)
+│   ├── ui/                  # shadcn/ui components
+│   ├── app-layout.tsx       # Sidebar shell + top bar + Outlet
+│   ├── app-sidebar.tsx      # Sidebar navigation (Home, Supply subsections)
 │   ├── mode-toggle.tsx      # Light / Dark / System menu
 │   ├── theme-context.ts     # Theme context + useTheme hook
 │   └── theme-provider.tsx   # Applies .dark/.light on <html>
+├── hooks/
+│   └── use-mobile.ts        # Sidebar mobile breakpoint hook
 ├── lib/
 │   └── utils.ts             # cn() helper
-├── App.tsx                  # Root application component
-├── main.tsx                 # Browser entry (wraps App in ThemeProvider)
+├── pages/
+│   ├── home-page.tsx
+│   ├── not-found-page.tsx
+│   └── supply/              # Stays, Transport, Activities pages
+├── App.tsx                  # Routes
+├── main.tsx                 # Browser entry (router, theme, tooltip providers)
 ├── index.css                # Tailwind import + shadcn theme tokens
 └── vite-env.d.ts            # Vite environment typings
 public/
 └── favicon.svg
 components.json              # shadcn/ui configuration
 ```
+
+## Navigation
+
+- The app shell uses the shadcn `Sidebar` (collapsible to icons on desktop,
+  off-canvas sheet on mobile).
+- **Supply** is a collapsible sidebar section with three links:
+  - Stays — `/supply/stays`
+  - Transport — `/supply/transport`
+  - Activities — `/supply/activities`
+- Routes are declared in `src/App.tsx` with React Router; page files live in
+  `src/pages/`.
 
 ## shadcn/ui
 
