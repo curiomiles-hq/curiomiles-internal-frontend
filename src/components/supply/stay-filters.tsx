@@ -17,37 +17,28 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
-  ALL_AMENITIES,
-  DESTINATIONS,
-  HOTEL_CATEGORIES,
-  ROOM_OPTIONS,
   STAY_STATUSES,
-  STAY_TYPES,
   STAR_RATINGS,
+  type StayOptionRef,
 } from '@/pages/supply/stay-data'
 import {
   countActiveStayFilters,
   type StayFilterState,
 } from '@/pages/supply/stay-filter-state'
 
-interface MultiSelectFilterProps<T extends string> {
+interface MultiSelectFilterProps {
   label: string
-  options: readonly T[]
-  selected: T[]
-  onChange: (next: T[]) => void
+  options: readonly StayOptionRef[]
+  selected: string[]
+  onChange: (next: string[]) => void
 }
 
-function MultiSelectFilter<T extends string>({
-  label,
-  options,
-  selected,
-  onChange,
-}: MultiSelectFilterProps<T>) {
-  const handleCheckedChange = (option: T, checked: boolean | 'indeterminate') => {
+function MultiSelectFilter({ label, options, selected, onChange }: MultiSelectFilterProps) {
+  const handleCheckedChange = (optionId: string, checked: boolean | 'indeterminate') => {
     if (checked === true) {
-      onChange([...selected, option])
+      onChange([...selected, optionId])
     } else {
-      onChange(selected.filter((value) => value !== option))
+      onChange(selected.filter((value) => value !== optionId))
     }
   }
 
@@ -64,12 +55,12 @@ function MultiSelectFilter<T extends string>({
       <DropdownMenuContent align="start" className="max-h-72 w-64 overflow-y-auto">
         {options.map((option) => (
           <DropdownMenuCheckboxItem
-            key={option}
-            checked={selected.includes(option)}
-            onCheckedChange={(checked) => handleCheckedChange(option, checked)}
+            key={option.id}
+            checked={selected.includes(option.id)}
+            onCheckedChange={(checked) => handleCheckedChange(option.id, checked)}
             onSelect={(event) => event.preventDefault()}
           >
-            {option}
+            {option.name}
           </DropdownMenuCheckboxItem>
         ))}
       </DropdownMenuContent>
@@ -79,11 +70,27 @@ function MultiSelectFilter<T extends string>({
 
 interface StayFiltersProps {
   filters: StayFilterState
+  destinations: string[]
+  locations: string[]
+  types: StayOptionRef[]
+  hotelCategories: StayOptionRef[]
+  roomOptions: StayOptionRef[]
+  amenities: StayOptionRef[]
   onChange: (next: StayFilterState) => void
   onReset: () => void
 }
 
-export function StayFilters({ filters, onChange, onReset }: StayFiltersProps) {
+export function StayFilters({
+  filters,
+  destinations,
+  locations,
+  types,
+  hotelCategories,
+  roomOptions,
+  amenities,
+  onChange,
+  onReset,
+}: StayFiltersProps) {
   const activeCount = countActiveStayFilters(filters)
   const update = <Key extends keyof StayFilterState>(
     key: Key,
@@ -136,9 +143,29 @@ export function StayFilters({ filters, onChange, onReset }: StayFiltersProps) {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All destinations</SelectItem>
-              {DESTINATIONS.map((destination) => (
+              {destinations.map((destination) => (
                 <SelectItem key={destination} value={destination}>
                   {destination}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label className="text-xs text-muted-foreground">Location</Label>
+          <Select
+            value={filters.location}
+            onValueChange={(value) => update('location', value)}
+          >
+            <SelectTrigger className="w-full" aria-label="Location">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All locations</SelectItem>
+              {locations.map((location) => (
+                <SelectItem key={location} value={location}>
+                  {location}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -153,9 +180,9 @@ export function StayFilters({ filters, onChange, onReset }: StayFiltersProps) {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All types</SelectItem>
-              {STAY_TYPES.map((type) => (
-                <SelectItem key={type} value={type}>
-                  {type}
+              {types.map((type) => (
+                <SelectItem key={type.id} value={type.id}>
+                  {type.name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -173,9 +200,9 @@ export function StayFilters({ filters, onChange, onReset }: StayFiltersProps) {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All categories</SelectItem>
-              {HOTEL_CATEGORIES.map((category) => (
-                <SelectItem key={category} value={category}>
-                  {category}
+              {hotelCategories.map((category) => (
+                <SelectItem key={category.id} value={category.id}>
+                  {category.name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -223,7 +250,7 @@ export function StayFilters({ filters, onChange, onReset }: StayFiltersProps) {
           <Label className="text-xs text-muted-foreground">Room options</Label>
           <MultiSelectFilter
             label="All room options"
-            options={ROOM_OPTIONS}
+            options={roomOptions}
             selected={filters.roomOptions}
             onChange={(value) => update('roomOptions', value)}
           />
@@ -233,7 +260,7 @@ export function StayFilters({ filters, onChange, onReset }: StayFiltersProps) {
           <Label className="text-xs text-muted-foreground">Amenities</Label>
           <MultiSelectFilter
             label="All amenities"
-            options={ALL_AMENITIES}
+            options={amenities}
             selected={filters.amenities}
             onChange={(value) => update('amenities', value)}
           />

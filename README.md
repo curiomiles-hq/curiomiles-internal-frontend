@@ -40,8 +40,16 @@ to `VITE_PROXY_TARGET` (default `http://localhost:4000`).
 
 ```
 src/
+├── api/
+│   ├── client.ts            # fetch wrapper, ApiError, production API base
+│   └── stays.ts             # stays + options/amenities endpoints
 ├── components/
 │   ├── ui/                  # shadcn/ui components
+│   ├── supply/
+│   │   ├── stay-card.tsx        # stay listing card + edit action
+│   │   ├── stay-filters.tsx     # filter controls (option IDs)
+│   │   └── stay-form-dialog.tsx # add/edit stay dialog
+│   ├── phone-number-field.tsx # country code + national number input
 │   ├── app-layout.tsx       # Sidebar shell + top bar + Outlet
 │   ├── app-sidebar.tsx      # Sidebar navigation (Home, Supply subsections)
 │   ├── mode-toggle.tsx      # Light / Dark / System menu
@@ -50,11 +58,17 @@ src/
 ├── hooks/
 │   └── use-mobile.ts        # Sidebar mobile breakpoint hook
 ├── lib/
+│   ├── phone.ts             # libphonenumber-js country/phone helpers
 │   └── utils.ts             # cn() helper
 ├── pages/
 │   ├── home-page.tsx
 │   ├── not-found-page.tsx
-│   └── supply/              # Stays, Transport, Activities pages
+│   └── supply/
+│       ├── stays-page.tsx         # Stays listing, filters, pagination
+│       ├── stay-data.ts           # stay DTO types + display constants
+│       ├── stay-filter-state.ts   # filter state helpers
+│       ├── supply-placeholder-page.tsx
+│       └── transport-page.tsx / activities-page.tsx
 ├── App.tsx                  # Routes
 ├── main.tsx                 # Browser entry (router, theme, tooltip providers)
 ├── index.css                # Tailwind import + shadcn theme tokens
@@ -74,6 +88,31 @@ components.json              # shadcn/ui configuration
   - Activities — `/supply/activities`
 - Routes are declared in `src/App.tsx` with React Router; page files live in
   `src/pages/`.
+
+## Supply — Stays
+
+- `/supply/stays` lists stays from the backend (`GET /api/v1/supply/stays`),
+  with server-side filters (name search, destination, location, type, hotel
+  category, star rating, status, room options, amenities), pagination, and
+  facets for destination/location filter options.
+- Option masters (stay types, hotel categories, room options, amenities) come
+  from `GET /api/v1/supply/stays/options`; stays reference them by ID and the API
+  resolves them to `{ id, name }` for display. There are no hard-coded option
+  lists in the frontend.
+- **Add stay** opens a dialog to create a stay (`POST /api/v1/supply/stays`)
+  with name, destination, location, type, category, star rating, room options,
+  map pin URL, amenities, status, and vendor POC (country code + number via
+  `libphonenumber-js`). Custom amenities call
+  `POST /api/v1/supply/stays/amenities` and are stored in MongoDB.
+- **Edit** on each stay card opens the same dialog prefilled
+  (`PATCH /api/v1/supply/stays/:id`).
+- Photos: **Add photo** opens a media-gallery/upload placeholder dialog; the
+  media service will supply photo selection later. Destination and location are
+  plain inputs today and will become selects once the destination management
+  system exists.
+- Data is stored in MongoDB (`supply_stays` + `supply_options`); the frontend
+  has no sample data. Seed local data with the backend's
+  `npm run seed:stays-sample`.
 
 ## shadcn/ui
 

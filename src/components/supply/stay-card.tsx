@@ -1,4 +1,4 @@
-import { ExternalLink, MapPin, Phone, Star, UserRound } from 'lucide-react'
+import { ExternalLink, MapPin, Pencil, Phone, Star, UserRound } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -6,7 +6,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import type { Stay } from '@/pages/supply/stay-data'
 
-export function StayCard({ stay }: { stay: Stay }) {
+interface StayCardProps {
+  stay: Stay
+  onEdit?: () => void
+}
+
+export function StayCard({ stay, onEdit }: StayCardProps) {
   const coverPhoto = stay.photos[0]
   const morePhotos = stay.photos.slice(1)
 
@@ -16,7 +21,7 @@ export function StayCard({ stay }: { stay: Stay }) {
         {coverPhoto ? (
           <img
             src={coverPhoto.url}
-            alt={coverPhoto.alt}
+            alt={coverPhoto.alt ?? `${stay.name} — ${coverPhoto.tag}`}
             loading="lazy"
             className="h-full w-full object-cover"
           />
@@ -37,11 +42,11 @@ export function StayCard({ stay }: { stay: Stay }) {
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <MapPin className="size-3.5" />
-            {stay.destination}
+            {stay.location ? `${stay.destination} · ${stay.location}` : stay.destination}
           </span>
           <span aria-hidden="true">·</span>
-          <Badge variant="outline">{stay.type}</Badge>
-          <Badge variant="outline">{stay.hotelCategory}</Badge>
+          <Badge variant="outline">{stay.type.name}</Badge>
+          <Badge variant="outline">{stay.hotelCategory.name}</Badge>
         </div>
         <div
           className="flex items-center gap-0.5"
@@ -66,8 +71,8 @@ export function StayCard({ stay }: { stay: Stay }) {
           <p className="text-xs font-medium text-muted-foreground">Room options</p>
           <div className="flex flex-wrap gap-1.5">
             {stay.roomOptions.map((option) => (
-              <Badge key={option} variant="secondary">
-                {option}
+              <Badge key={option.id} variant="secondary">
+                {option.name}
               </Badge>
             ))}
           </div>
@@ -77,8 +82,8 @@ export function StayCard({ stay }: { stay: Stay }) {
           <p className="text-xs font-medium text-muted-foreground">Amenities</p>
           <div className="flex flex-wrap gap-1.5">
             {stay.amenities.map((amenity) => (
-              <Badge key={amenity} variant="outline">
-                {amenity}
+              <Badge key={amenity.id} variant="outline">
+                {amenity.name}
               </Badge>
             ))}
           </div>
@@ -88,11 +93,11 @@ export function StayCard({ stay }: { stay: Stay }) {
           <div className="space-y-1.5">
             <p className="text-xs font-medium text-muted-foreground">More photos</p>
             <div className="flex flex-wrap gap-2">
-              {morePhotos.map((photo) => (
-                <div key={photo.id} className="w-20">
+              {morePhotos.map((photo, index) => (
+                <div key={`${photo.url}-${index}`} className="w-20">
                   <img
                     src={photo.url}
-                    alt={photo.alt}
+                    alt={photo.alt ?? `${stay.name} — ${photo.tag}`}
                     loading="lazy"
                     className="aspect-square w-full rounded-md object-cover"
                   />
@@ -113,16 +118,16 @@ export function StayCard({ stay }: { stay: Stay }) {
               {stay.vendorPocName}
             </span>
             <a
-              href={`tel:${stay.vendorPocNumber.replace(/\s+/g, '')}`}
+              href={`tel:${stay.vendorPocCountryCode}${stay.vendorPocNumber.replace(/\s+/g, '')}`}
               className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
             >
               <Phone className="size-3.5" />
-              {stay.vendorPocNumber}
+              {stay.vendorPocCountryCode} {stay.vendorPocNumber}
             </a>
           </div>
         </div>
 
-        <div className="mt-auto pt-1">
+        <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
           <Button variant="outline" size="sm" asChild>
             <a href={stay.mapPinUrl} target="_blank" rel="noreferrer">
               <MapPin />
@@ -130,6 +135,12 @@ export function StayCard({ stay }: { stay: Stay }) {
               <ExternalLink className="size-3.5" />
             </a>
           </Button>
+          {onEdit ? (
+            <Button type="button" variant="secondary" size="sm" onClick={onEdit}>
+              <Pencil />
+              Edit
+            </Button>
+          ) : null}
         </div>
       </CardContent>
     </Card>
