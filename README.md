@@ -42,13 +42,17 @@ to `VITE_PROXY_TARGET` (default `http://localhost:4000`).
 src/
 ├── api/
 │   ├── client.ts            # fetch wrapper, ApiError, production API base
-│   └── stays.ts             # stays + options/amenities endpoints
+│   ├── stays.ts             # stays + options/amenities endpoints
+│   └── transports.ts        # transports list/create/update endpoints
 ├── components/
 │   ├── ui/                  # shadcn/ui components
 │   ├── supply/
 │   │   ├── stay-card.tsx        # stay listing card + edit action
 │   │   ├── stay-filters.tsx     # filter controls (option IDs)
-│   │   └── stay-form-dialog.tsx # add/edit stay dialog
+│   │   ├── stay-form-dialog.tsx # add/edit stay dialog
+│   │   ├── transport-card.tsx        # transport listing card + edit action
+│   │   ├── transport-filters.tsx     # transport filter controls
+│   │   └── transport-form-dialog.tsx # add/edit transport dialog
 │   ├── phone-number-field.tsx # country code + national number input
 │   ├── app-layout.tsx       # Sidebar shell + top bar + Outlet
 │   ├── app-sidebar.tsx      # Sidebar navigation (Home, Supply subsections)
@@ -67,8 +71,11 @@ src/
 │       ├── stays-page.tsx         # Stays listing, filters, pagination
 │       ├── stay-data.ts           # stay DTO types + display constants
 │       ├── stay-filter-state.ts   # filter state helpers
+│       ├── transport-page.tsx     # Transport listing, filters, pagination
+│       ├── transport-data.ts      # transport DTO types + kind/driven-by enums
+│       ├── transport-filter-state.ts
 │       ├── supply-placeholder-page.tsx
-│       └── transport-page.tsx / activities-page.tsx
+│       └── activities-page.tsx
 ├── App.tsx                  # Routes
 ├── main.tsx                 # Browser entry (router, theme, tooltip providers)
 ├── index.css                # Tailwind import + shadcn theme tokens
@@ -113,6 +120,22 @@ components.json              # shadcn/ui configuration
 - Data is stored in MongoDB (`supply_stays` + `supply_options`); the frontend
   has no sample data. Seed local data with the backend's
   `npm run seed:stays-sample`.
+
+## Supply — Transport
+
+- `/supply/transport` lists transports from the backend
+  (`GET /api/v1/supply/transports`) with server-side search by name, kind and
+  driven-by filters, and pagination.
+- **Add transport** opens a dialog to create a transport
+  (`POST /api/v1/supply/transports`) with transport name, kind (`Group Vehicle`,
+  `Car`, `Bike`), driven by (`Driver`, `Self`), capacity (whole number 1–1000),
+  description, and photo.
+- **Edit** on each transport card opens the same dialog prefilled
+  (`PATCH /api/v1/supply/transports/:id`).
+- Photos: **Add photo** opens a media-gallery/upload placeholder dialog; the
+  media service will supply photo selection later.
+- Data is stored in MongoDB (`supply_transports`); seed local data with the
+  backend's `npm run seed:transports-sample`.
 
 ## shadcn/ui
 
