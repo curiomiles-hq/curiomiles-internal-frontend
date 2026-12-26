@@ -28,13 +28,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import {
-  TRANSPORT_DRIVEN_BY,
-  TRANSPORT_KINDS,
-  type Transport,
-  type TransportDrivenBy,
-  type TransportKind,
-} from '@/pages/supply/transport-data'
+import type { SupplyOptionRef } from '@/pages/supply/supply-option-data'
+import type { Transport } from '@/pages/supply/transport-data'
 
 type TransportFieldKey =
   | 'name'
@@ -67,8 +62,8 @@ const FIELD_ELEMENT_IDS: Record<TransportFieldKey, string> = {
 function fieldForServerError(code: string, path?: string): TransportFieldKey | null {
   const pathKey = path?.split('.')[0]
   if (pathKey === 'name') return 'name'
-  if (pathKey === 'kind') return 'kind'
-  if (pathKey === 'drivenBy') return 'drivenBy'
+  if (pathKey === 'kindId' || pathKey === 'kind') return 'kind'
+  if (pathKey === 'drivenById' || pathKey === 'drivenBy') return 'drivenBy'
   if (pathKey === 'capacity') return 'capacity'
   if (pathKey === 'description') return 'description'
   if (pathKey === 'photoUrl') return 'photo'
@@ -100,10 +95,22 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   )
 }
 
+function mergeOptionRefs(base: SupplyOptionRef[], extra: SupplyOptionRef[]): SupplyOptionRef[] {
+  const map = new Map(base.map((option) => [option.id, option]))
+  for (const option of extra) {
+    if (!map.has(option.id)) {
+      map.set(option.id, option)
+    }
+  }
+  return Array.from(map.values()).sort((left, right) => left.name.localeCompare(right.name))
+}
+
 interface TransportFormDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   transport: Transport | null
+  kindOptions: SupplyOptionRef[]
+  drivenByOptions: SupplyOptionRef[]
   onSaved: (transport: Transport) => void
 }
 
@@ -111,16 +118,24 @@ export function TransportFormDialog({
   open,
   onOpenChange,
   transport,
+  kindOptions,
+  drivenByOptions,
   onSaved,
 }: TransportFormDialogProps) {
+  const kindList = mergeOptionRefs(kindOptions, transport ? [transport.kind] : [])
+  const drivenByList = mergeOptionRefs(
+    drivenByOptions,
+    transport ? [transport.drivenBy] : [],
+  )
+
   const [name, setName] = useState(transport?.name ?? '')
-  const [kind, setKind] = useState<TransportKind>(transport?.kind ?? 'Group Vehicle')
-  const [drivenBy, setDrivenBy] = useState<TransportDrivenBy>(
-    transport?.drivenBy ?? 'Driver',
+  const [kindId, setKindId] = useState(
+    transport?.kind.id ?? kindList[0]?.id ?? '',
   )
-  const [capacity, setCapacity] = useState(
-    transport ? String(transport.capacity) : '',
+  const [drivenById, setDrivenById] = useState(
+    transport?.drivenBy.id ?? drivenByList[0]?.id ?? '',
   )
+  const [capacity, setCapacity] = useState(transport ? String(transport.capacity) : '')
   const [description, setDescription] = useState(transport?.description ?? '')
   const [photoUrl, setPhotoUrl] = useState(transport?.photoUrl ?? '')
   const [mediaDialogOpen, setMediaDialogOpen] = useState(false)
@@ -158,6 +173,12 @@ export function TransportFormDialog({
     } else if (trimmedName.length > 120) {
       errors.name = 'Transport name must be 120 characters or fewer.'
     }
+    if (!kindId) {
+      errors.kind = 'Choose a transport kind.'
+    }
+    if (!drivenById) {
+      errors.drivenBy = 'Choose a driven by option.'
+    }
     if (!/^\d+$/.test(trimmedCapacity)) {
       errors.capacity = 'Enter capacity as a whole number.'
     } else {
@@ -178,8 +199,8 @@ export function TransportFormDialog({
 
     const payload: TransportPayload = {
       name: trimmedName,
-      kind,
-      drivenBy,
+      kindId,
+      drivenById,
       capacity: Number(trimmedCapacity),
       description: trimmedDescription,
       photoUrl,
@@ -268,9 +289,9 @@ export function TransportFormDialog({
               <div className="space-y-1.5">
                 <Label htmlFor="transport-kind">Kind</Label>
                 <Select
-                  value={kind}
+                  value={kindId}
                   onValueChange={(value) => {
-                    setKind(value as TransportKind)
+                    setKindId(value)
                     clearFieldError('kind')
                   }}
                 >
@@ -282,12 +303,12 @@ export function TransportFormDialog({
                       fieldErrors.kind ? 'transport-kind-error' : undefined
                     }
                   >
-                    <SelectValue />
+                    <SelectValue placeholder="Select kind" />
                   </SelectTrigger>
                   <SelectContent>
-                    {TRANSPORT_KINDS.map((option) => (
-                      <SelectItem key={option} value={option}>
-                        {option}
+                    {kindList.map((option) => (
+                      <SelectItem key={option.id} value={option.id}>
+                        {option.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -298,9 +319,9 @@ export function TransportFormDialog({
               <div className="space-y-1.5">
                 <Label htmlFor="transport-driven-by">Driven by</Label>
                 <Select
-                  value={drivenBy}
+                  value={drivenById}
                   onValueChange={(value) => {
-                    setDrivenBy(value as TransportDrivenBy)
+                    setDrivenById(value)
                     clearFieldError('drivenBy')
                   }}
                 >
@@ -312,12 +333,12 @@ export function TransportFormDialog({
                       fieldErrors.drivenBy ? 'transport-driven-by-error' : undefined
                     }
                   >
-                    <SelectValue />
+                    <SelectValue placeholder="Select driven by" />
                   </SelectTrigger>
                   <SelectContent>
-                    {TRANSPORT_DRIVEN_BY.map((option) => (
-                      <SelectItem key={option} value={option}>
-                        {option}
+                    {drivenByList.map((option) => (
+                      <SelectItem key={option.id} value={option.id}>
+                        {option.name}
                       </SelectItem>
                     ))}
                   </SelectContent>

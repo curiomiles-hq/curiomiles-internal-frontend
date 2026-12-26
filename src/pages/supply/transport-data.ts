@@ -1,14 +1,12 @@
-export const TRANSPORT_KINDS = ['Group Vehicle', 'Car', 'Bike'] as const
-export type TransportKind = (typeof TRANSPORT_KINDS)[number]
+import type { SupplyOptionRef } from './supply-option-data'
 
-export const TRANSPORT_DRIVEN_BY = ['Driver', 'Self'] as const
-export type TransportDrivenBy = (typeof TRANSPORT_DRIVEN_BY)[number]
+export type { SupplyOptionRef }
 
 export interface Transport {
   id: string
   name: string
-  kind: TransportKind
-  drivenBy: TransportDrivenBy
+  kind: SupplyOptionRef
+  drivenBy: SupplyOptionRef
   capacity: number
   description: string
   photoUrl: string

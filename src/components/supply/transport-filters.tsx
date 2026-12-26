@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { TRANSPORT_DRIVEN_BY, TRANSPORT_KINDS } from '@/pages/supply/transport-data'
+import type { SupplyOptionRef } from '@/pages/supply/supply-option-data'
 import {
   countActiveTransportFilters,
   type TransportFilterState,
@@ -18,11 +18,19 @@ import {
 
 interface TransportFiltersProps {
   filters: TransportFilterState
+  kinds: SupplyOptionRef[]
+  drivenByOptions: SupplyOptionRef[]
   onChange: (next: TransportFilterState) => void
   onReset: () => void
 }
 
-export function TransportFilters({ filters, onChange, onReset }: TransportFiltersProps) {
+export function TransportFilters({
+  filters,
+  kinds,
+  drivenByOptions,
+  onChange,
+  onReset,
+}: TransportFiltersProps) {
   const activeCount = countActiveTransportFilters(filters)
   const update = <Key extends keyof TransportFilterState>(
     key: Key,
@@ -66,15 +74,15 @@ export function TransportFilters({ filters, onChange, onReset }: TransportFilter
 
         <div className="space-y-1.5">
           <Label className="text-xs text-muted-foreground">Kind</Label>
-          <Select value={filters.kind} onValueChange={(value) => update('kind', value)}>
+          <Select value={filters.kindId} onValueChange={(value) => update('kindId', value)}>
             <SelectTrigger className="w-full" aria-label="Transport kind">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All kinds</SelectItem>
-              {TRANSPORT_KINDS.map((kind) => (
-                <SelectItem key={kind} value={kind}>
-                  {kind}
+              {kinds.map((kind) => (
+                <SelectItem key={kind.id} value={kind.id}>
+                  {kind.name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -84,17 +92,17 @@ export function TransportFilters({ filters, onChange, onReset }: TransportFilter
         <div className="space-y-1.5">
           <Label className="text-xs text-muted-foreground">Driven by</Label>
           <Select
-            value={filters.drivenBy}
-            onValueChange={(value) => update('drivenBy', value)}
+            value={filters.drivenById}
+            onValueChange={(value) => update('drivenById', value)}
           >
             <SelectTrigger className="w-full" aria-label="Driven by">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Any</SelectItem>
-              {TRANSPORT_DRIVEN_BY.map((option) => (
-                <SelectItem key={option} value={option}>
-                  {option}
+              {drivenByOptions.map((option) => (
+                <SelectItem key={option.id} value={option.id}>
+                  {option.name}
                 </SelectItem>
               ))}
             </SelectContent>

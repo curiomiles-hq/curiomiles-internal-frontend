@@ -1,14 +1,10 @@
-import type {
-  Transport,
-  TransportDrivenBy,
-  TransportKind,
-} from '@/pages/supply/transport-data'
+import type { Transport } from '@/pages/supply/transport-data'
 import { apiRequest } from './client'
 
 export interface TransportPayload {
   name: string
-  kind: TransportKind
-  drivenBy: TransportDrivenBy
+  kindId: string
+  drivenById: string
   capacity: number
   description: string
   photoUrl: string
@@ -25,8 +21,8 @@ export interface TransportListParams {
   page: number
   limit: number
   q?: string
-  kind?: TransportKind
-  drivenBy?: TransportDrivenBy
+  kindId?: string
+  drivenById?: string
 }
 
 interface DataEnvelope<T> {
@@ -45,8 +41,8 @@ export async function listTransports(
   query.set('page', String(params.page))
   query.set('limit', String(params.limit))
   if (params.q?.trim()) query.set('q', params.q.trim())
-  if (params.kind) query.set('kind', params.kind)
-  if (params.drivenBy) query.set('drivenBy', params.drivenBy)
+  if (params.kindId) query.set('kindId', params.kindId)
+  if (params.drivenById) query.set('drivenById', params.drivenById)
 
   return apiRequest<ListEnvelope<Transport[]>>('/supply/transports', { query, signal })
 }

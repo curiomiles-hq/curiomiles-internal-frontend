@@ -5,6 +5,7 @@ import { HomePage } from '@/pages/home-page'
 import { NotFoundPage } from '@/pages/not-found-page'
 import { ActivitiesPage } from '@/pages/supply/activities-page'
 import { StaysPage } from '@/pages/supply/stays-page'
+import { SupplyOptionsPage } from '@/pages/supply/supply-options-page'
 import { TransportPage } from '@/pages/supply/transport-page'
 
 export default function App() {
@@ -15,6 +16,7 @@ export default function App() {
         <Route path="supply/stays" element={<StaysPage />} />
         <Route path="supply/transport" element={<TransportPage />} />
         <Route path="supply/activities" element={<ActivitiesPage />} />
+        <Route path="supply/options" element={<SupplyOptionsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

@@ -44,7 +44,8 @@ src/
 │   ├── client.ts            # fetch wrapper, ApiError, production API base
 │   ├── stays.ts             # stays + options/amenities endpoints
 │   ├── transports.ts        # transports list/create/update endpoints
-│   └── activities.ts        # activities list/create/update endpoints
+│   ├── activities.ts        # activities list/create/update endpoints
+│   └── supply-options.ts    # supply options list/create/update/delete endpoints
 ├── components/
 │   ├── ui/                  # shadcn/ui components
 │   ├── supply/
@@ -56,7 +57,9 @@ src/
 │   │   ├── transport-form-dialog.tsx # add/edit transport dialog
 │   │   ├── activity-card.tsx         # activity listing card + edit action
 │   │   ├── activity-filters.tsx      # activity filter controls
-│   │   └── activity-form-dialog.tsx  # add/edit activity dialog
+│   │   ├── activity-form-dialog.tsx  # add/edit activity dialog
+│   │   ├── supply-option-edit-dialog.tsx   # rename supply option
+│   │   └── supply-option-delete-dialog.tsx # delete supply option
 │   ├── phone-number-field.tsx # country code + national number input
 │   ├── app-layout.tsx       # Sidebar shell + top bar + Outlet
 │   ├── app-sidebar.tsx      # Sidebar navigation (Home, Supply subsections)
@@ -76,11 +79,13 @@ src/
 │       ├── stay-data.ts           # stay DTO types + display constants
 │       ├── stay-filter-state.ts   # filter state helpers
 │       ├── transport-page.tsx     # Transport listing, filters, pagination
-│       ├── transport-data.ts      # transport DTO types + kind/driven-by enums
+│       ├── transport-data.ts      # transport DTO types
 │       ├── transport-filter-state.ts
 │       ├── activities-page.tsx    # Activities listing, filters, pagination
-│       ├── activity-data.ts       # activity DTO types, categories, duration labels
+│       ├── activity-data.ts       # activity DTO types + duration labels
 │       ├── activity-filter-state.ts
+│       ├── supply-options-page.tsx # Supply option tabs + add/edit/delete
+│       ├── supply-option-data.ts  # option categories, tabs, DTO types
 │       └── supply-placeholder-page.tsx
 ├── App.tsx                  # Routes
 ├── main.tsx                 # Browser entry (router, theme, tooltip providers)
@@ -95,10 +100,11 @@ components.json              # shadcn/ui configuration
 
 - The app shell uses the shadcn `Sidebar` (collapsible to icons on desktop,
   off-canvas sheet on mobile).
-- **Supply** is a collapsible sidebar section with three links:
+- **Supply** is a collapsible sidebar section with four links:
   - Stays — `/supply/stays`
   - Transport — `/supply/transport`
   - Activities — `/supply/activities`
+  - Supply Options — `/supply/options`
 - Routes are declared in `src/App.tsx` with React Router; page files live in
   `src/pages/`.
 
@@ -131,11 +137,12 @@ components.json              # shadcn/ui configuration
 
 - `/supply/transport` lists transports from the backend
   (`GET /api/v1/supply/transports`) with server-side search by name, kind and
-  driven-by filters, and pagination.
+  driven-by filters (options from `GET /api/v1/supply/options`), and pagination.
 - **Add transport** opens a dialog to create a transport
-  (`POST /api/v1/supply/transports`) with transport name, kind (`Group Vehicle`,
-  `Car`, `Bike`), driven by (`Driver`, `Self`), capacity (whole number 1–1000),
-  description, and photo.
+  (`POST /api/v1/supply/transports`) with transport name, kind and driven-by
+  option selects, capacity (whole number 1–1000), description, and photo.
+  Transport requests send `kindId`/`drivenById`; responses resolve them to
+  `{ id, name }`.
 - **Edit** on each transport card opens the same dialog prefilled
   (`PATCH /api/v1/supply/transports/:id`).
 - Photos: **Add photo** opens a media-gallery/upload placeholder dialog; the
@@ -147,19 +154,35 @@ components.json              # shadcn/ui configuration
 
 - `/supply/activities` lists activities from the backend
   (`GET /api/v1/supply/activities`) with server-side search by name, destination,
-  category, and duration filters (destination options come from API facets), and
-  pagination.
+  category, and duration filters (destination options come from API facets,
+  categories from `GET /api/v1/supply/options`), and pagination.
 - **Add activity** opens a dialog to create an activity
-  (`POST /api/v1/supply/activities`) with name, destination, category, start
-  location, end location, duration, description, and photos. Duration is sent as
-  `durationMinutes` (`240` Half Day / `480` Full Day) and displayed as
-  Full Day (8 Hrs)/Half Day (4 Hrs).
+  (`POST /api/v1/supply/activities`) with name, destination, category select,
+  start location, end location, duration, description, and photos. Duration is
+  sent as `durationMinutes` (`240` Half Day / `480` Full Day) and displayed as
+  Full Day (8 Hrs)/Half Day (4 Hrs); category is sent as `categoryId` and
+  resolved to `{ id, name }` in responses.
 - **Edit** on each activity card opens the same dialog prefilled
   (`PATCH /api/v1/supply/activities/:id`).
 - Photos: **Add photo** opens a media-gallery/upload placeholder dialog; the
   media service will supply photo selection later.
 - Data is stored in MongoDB (`supply_activities`); seed local data with the
   backend's `npm run seed:activities-sample`.
+
+## Supply — Supply Options
+
+- `/supply/options` displays tabbed option categories (`stay_type`,
+  `hotel_category`, `room_option`, `amenity`, `transport_kind`,
+  `transport_driven_by`, `activity_category`) loaded from
+  `GET /api/v1/supply/options`, with counts per tab.
+- Within each tab users can **add** an option (`POST /api/v1/supply/options`),
+  **rename** it via dialog (`PATCH /api/v1/supply/options/:id`), and **delete**
+  it via confirmation dialog (`DELETE /api/v1/supply/options/:id`).
+- Duplicate names per category surface the server conflict error; deleting an
+  option referenced by a stay, transport, or activity is rejected with the
+  server's in-use message.
+- Stays, transport, and activity forms/filters read option IDs and names from
+  these endpoints; there are no hard-coded option lists in the frontend.
 
 ## shadcn/ui
 

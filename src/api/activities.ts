@@ -1,10 +1,10 @@
-import type { Activity, ActivityCategory } from '@/pages/supply/activity-data'
+import type { Activity } from '@/pages/supply/activity-data'
 import { apiRequest } from './client'
 
 export interface ActivityPayload {
   name: string
   destination: string
-  category: ActivityCategory
+  categoryId: string
   startLocation: string
   endLocation: string
   durationMinutes: number
@@ -27,7 +27,7 @@ export interface ActivityListParams {
   limit: number
   q?: string
   destination?: string
-  category?: ActivityCategory
+  categoryId?: string
   durationMinutes?: number
 }
 
@@ -48,7 +48,7 @@ export async function listActivities(
   query.set('limit', String(params.limit))
   if (params.q?.trim()) query.set('q', params.q.trim())
   if (params.destination) query.set('destination', params.destination)
-  if (params.category) query.set('category', params.category)
+  if (params.categoryId) query.set('categoryId', params.categoryId)
   if (params.durationMinutes !== undefined) {
     query.set('durationMinutes', String(params.durationMinutes))
   }

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { errorMessage } from '@/api/client'
 import { listActivities, type ActivityListMeta } from '@/api/activities'
+import { listSupplyOptions } from '@/api/supply-options'
 import { ActivityCard } from '@/components/supply/activity-card'
 import { ActivityFilters } from '@/components/supply/activity-filters'
 import { ActivityFormDialog } from '@/components/supply/activity-form-dialog'
@@ -26,12 +27,13 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { Activity, ActivityCategory } from './activity-data'
+import type { Activity } from './activity-data'
 import {
   countActiveActivityFilters,
   INITIAL_ACTIVITY_FILTERS,
   type ActivityFilterState,
 } from './activity-filter-state'
+import type { SupplyOptionsGroups } from './supply-option-data'
 
 const PAGE_SIZE_OPTIONS = [6, 9, 12, 24]
 
@@ -66,6 +68,7 @@ export function ActivitiesPage() {
   const [limit, setLimit] = useState(9)
   const [activities, setActivities] = useState<Activity[]>([])
   const [meta, setMeta] = useState<ActivityListMeta | null>(null)
+  const [options, setOptions] = useState<SupplyOptionsGroups | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
@@ -85,8 +88,7 @@ export function ActivitiesPage() {
           limit,
           q: filters.query.trim() || undefined,
           destination: filters.destination !== 'all' ? filters.destination : undefined,
-          category:
-            filters.category !== 'all' ? (filters.category as ActivityCategory) : undefined,
+          categoryId: filters.categoryId !== 'all' ? filters.categoryId : undefined,
           durationMinutes:
             filters.duration !== 'all' ? Number(filters.duration) : undefined,
         },
@@ -117,6 +119,30 @@ export function ActivitiesPage() {
       controller.abort()
     }
   }, [filters, limit, page, reloadToken])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let cancelled = false
+
+    listSupplyOptions(controller.signal)
+      .then((result) => {
+        if (!cancelled) {
+          setOptions(result.data)
+        }
+      })
+      .catch((loadError: unknown) => {
+        if (cancelled) return
+        if (loadError instanceof DOMException && loadError.name === 'AbortError') {
+          return
+        }
+        setError(errorMessage(loadError))
+      })
+
+    return () => {
+      cancelled = true
+      controller.abort()
+    }
+  }, [reloadToken])
 
   const destinationOptions = useMemo(
     () =>
@@ -166,7 +192,11 @@ export function ActivitiesPage() {
           <Badge variant="secondary">
             {total} {total === 1 ? 'activity' : 'activities'}
           </Badge>
-          <Button type="button" onClick={() => setDialog({ mode: 'create' })}>
+          <Button
+            type="button"
+            disabled={!options}
+            onClick={() => setDialog({ mode: 'create' })}
+          >
             <Plus />
             Add activity
           </Button>
@@ -176,6 +206,7 @@ export function ActivitiesPage() {
       <ActivityFilters
         filters={filters}
         destinations={destinationOptions}
+        categories={options?.activityCategories ?? []}
         onChange={handleFiltersChange}
         onReset={handleResetFilters}
       />
@@ -214,7 +245,7 @@ export function ActivitiesPage() {
             <ActivityCard
               key={activity.id}
               activity={activity}
-              onEdit={() => setDialog({ mode: 'edit', activity })}
+              onEdit={options ? () => setDialog({ mode: 'edit', activity }) : undefined}
             />
           ))}
         </div>
@@ -233,7 +264,12 @@ export function ActivitiesPage() {
               Clear filters
             </Button>
           ) : (
-            <Button type="button" size="sm" onClick={() => setDialog({ mode: 'create' })}>
+            <Button
+              type="button"
+              size="sm"
+              disabled={!options}
+              onClick={() => setDialog({ mode: 'create' })}
+            >
               <Plus />
               Add activity
             </Button>
@@ -326,7 +362,7 @@ export function ActivitiesPage() {
         </div>
       ) : null}
 
-      {dialog ? (
+      {dialog && options ? (
         <ActivityFormDialog
           key={dialog.mode === 'edit' ? dialog.activity.id : 'create'}
           open
@@ -335,6 +371,7 @@ export function ActivitiesPage() {
           }}
           activity={dialog.mode === 'edit' ? dialog.activity : null}
           destinationOptions={destinationOptions}
+          categoryOptions={options.activityCategories}
           onSaved={handleSaved}
         />
       ) : null}

@@ -10,10 +10,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import {
-  ACTIVITY_CATEGORIES,
-  ACTIVITY_DURATION_OPTIONS,
-} from '@/pages/supply/activity-data'
+import { ACTIVITY_DURATION_OPTIONS } from '@/pages/supply/activity-data'
+import type { SupplyOptionRef } from '@/pages/supply/supply-option-data'
 import {
   countActiveActivityFilters,
   type ActivityFilterState,
@@ -22,6 +20,7 @@ import {
 interface ActivityFiltersProps {
   filters: ActivityFilterState
   destinations: string[]
+  categories: SupplyOptionRef[]
   onChange: (next: ActivityFilterState) => void
   onReset: () => void
 }
@@ -29,6 +28,7 @@ interface ActivityFiltersProps {
 export function ActivityFilters({
   filters,
   destinations,
+  categories,
   onChange,
   onReset,
 }: ActivityFiltersProps) {
@@ -96,17 +96,17 @@ export function ActivityFilters({
         <div className="space-y-1.5">
           <Label className="text-xs text-muted-foreground">Category</Label>
           <Select
-            value={filters.category}
-            onValueChange={(value) => update('category', value)}
+            value={filters.categoryId}
+            onValueChange={(value) => update('categoryId', value)}
           >
             <SelectTrigger className="w-full" aria-label="Activity category">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All categories</SelectItem>
-              {ACTIVITY_CATEGORIES.map((category) => (
-                <SelectItem key={category} value={category}>
-                  {category}
+              {categories.map((category) => (
+                <SelectItem key={category.id} value={category.id}>
+                  {category.name}
                 </SelectItem>
               ))}
             </SelectContent>

@@ -1,17 +1,6 @@
-export const ACTIVITY_CATEGORIES = [
-  'Sightseeing',
-  'Excursion',
-  'Adventure',
-  'Experience',
-  'Culture',
-  'Food',
-  'Nightlife',
-  'Theme Park',
-  'Trek',
-  'Wildlife',
-  'Wellness',
-] as const
-export type ActivityCategory = (typeof ACTIVITY_CATEGORIES)[number]
+import type { SupplyOptionRef } from './supply-option-data'
+
+export type { SupplyOptionRef }
 
 export const ACTIVITY_DURATION_OPTIONS = [
   { value: 480, label: 'Full Day (8 Hrs)' },
@@ -28,7 +17,7 @@ export interface Activity {
   id: string
   name: string
   destination: string
-  category: ActivityCategory
+  category: SupplyOptionRef
   startLocation: string
   endLocation: string
   durationMinutes: number

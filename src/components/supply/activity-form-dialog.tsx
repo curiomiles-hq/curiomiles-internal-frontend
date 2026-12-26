@@ -28,12 +28,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import {
-  ACTIVITY_CATEGORIES,
-  ACTIVITY_DURATION_OPTIONS,
-  type Activity,
-  type ActivityCategory,
-} from '@/pages/supply/activity-data'
+import { ACTIVITY_DURATION_OPTIONS, type Activity } from '@/pages/supply/activity-data'
+import type { SupplyOptionRef } from '@/pages/supply/supply-option-data'
 
 type ActivityFieldKey =
   | 'name'
@@ -73,7 +69,7 @@ function fieldForServerError(code: string, path?: string): ActivityFieldKey | nu
   const pathKey = path?.split('.')[0]
   if (pathKey === 'name') return 'name'
   if (pathKey === 'destination') return 'destination'
-  if (pathKey === 'category') return 'category'
+  if (pathKey === 'categoryId' || pathKey === 'category') return 'category'
   if (pathKey === 'startLocation') return 'startLocation'
   if (pathKey === 'endLocation') return 'endLocation'
   if (pathKey === 'durationMinutes') return 'duration'
@@ -109,11 +105,22 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   )
 }
 
+function mergeOptionRefs(base: SupplyOptionRef[], extra: SupplyOptionRef[]): SupplyOptionRef[] {
+  const map = new Map(base.map((option) => [option.id, option]))
+  for (const option of extra) {
+    if (!map.has(option.id)) {
+      map.set(option.id, option)
+    }
+  }
+  return Array.from(map.values()).sort((left, right) => left.name.localeCompare(right.name))
+}
+
 interface ActivityFormDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   activity: Activity | null
   destinationOptions: string[]
+  categoryOptions: SupplyOptionRef[]
   onSaved: (activity: Activity) => void
 }
 
@@ -122,12 +129,18 @@ export function ActivityFormDialog({
   onOpenChange,
   activity,
   destinationOptions,
+  categoryOptions,
   onSaved,
 }: ActivityFormDialogProps) {
+  const categoryList = mergeOptionRefs(
+    categoryOptions,
+    activity ? [activity.category] : [],
+  )
+
   const [name, setName] = useState(activity?.name ?? '')
   const [destination, setDestination] = useState(activity?.destination ?? '')
-  const [category, setCategory] = useState<ActivityCategory>(
-    activity?.category ?? 'Sightseeing',
+  const [categoryId, setCategoryId] = useState(
+    activity?.category.id ?? categoryList[0]?.id ?? '',
   )
   const [startLocation, setStartLocation] = useState(activity?.startLocation ?? '')
   const [endLocation, setEndLocation] = useState(activity?.endLocation ?? '')
@@ -182,6 +195,9 @@ export function ActivityFormDialog({
     } else if (trimmedDestination.length > 80) {
       errors.destination = 'Destination must be 80 characters or fewer.'
     }
+    if (!categoryId) {
+      errors.category = 'Choose an activity category.'
+    }
     if (!trimmedStart) {
       errors.startLocation = 'Enter a start location.'
     } else if (trimmedStart.length > 120) {
@@ -205,7 +221,7 @@ export function ActivityFormDialog({
     const payload: ActivityPayload = {
       name: trimmedName,
       destination: trimmedDestination,
-      category,
+      categoryId,
       startLocation: trimmedStart,
       endLocation: trimmedEnd,
       durationMinutes: Number(duration),
@@ -321,9 +337,9 @@ export function ActivityFormDialog({
               <div className="space-y-1.5">
                 <Label htmlFor="activity-category">Category</Label>
                 <Select
-                  value={category}
+                  value={categoryId}
                   onValueChange={(value) => {
-                    setCategory(value as ActivityCategory)
+                    setCategoryId(value)
                     clearFieldError('category')
                   }}
                 >
@@ -335,12 +351,12 @@ export function ActivityFormDialog({
                       fieldErrors.category ? 'activity-category-error' : undefined
                     }
                   >
-                    <SelectValue />
+                    <SelectValue placeholder="Select category" />
                   </SelectTrigger>
                   <SelectContent>
-                    {ACTIVITY_CATEGORIES.map((option) => (
-                      <SelectItem key={option} value={option}>
-                        {option}
+                    {categoryList.map((option) => (
+                      <SelectItem key={option.id} value={option.id}>
+                        {option.name}
                       </SelectItem>
                     ))}
                   </SelectContent>

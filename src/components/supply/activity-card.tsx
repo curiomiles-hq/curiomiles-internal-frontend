@@ -31,7 +31,7 @@ export function ActivityCard({ activity, onEdit }: ActivityCardProps) {
           </div>
         )}
         <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
-          <Badge variant="secondary">{activity.category}</Badge>
+          <Badge variant="secondary">{activity.category.name}</Badge>
           <Badge variant="outline" className="bg-background/80 backdrop-blur">
             <Clock className="size-3" />
             {activityDurationLabel(activity.durationMinutes)}

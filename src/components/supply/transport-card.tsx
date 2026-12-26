@@ -10,10 +10,11 @@ interface TransportCardProps {
   onEdit?: () => void
 }
 
-function TransportKindIcon({ transport }: { transport: Transport }) {
-  if (transport.kind === 'Group Vehicle') return <BusFront className="size-8 text-muted-foreground" />
-  if (transport.kind === 'Car') return <Car className="size-8 text-muted-foreground" />
-  return <Bike className="size-8 text-muted-foreground" />
+function TransportKindIcon({ kindName }: { kindName: string }) {
+  if (kindName === 'Group Vehicle') return <BusFront className="size-8 text-muted-foreground" />
+  if (kindName === 'Car') return <Car className="size-8 text-muted-foreground" />
+  if (kindName === 'Bike') return <Bike className="size-8 text-muted-foreground" />
+  return <BusFront className="size-8 text-muted-foreground" />
 }
 
 export function TransportCard({ transport, onEdit }: TransportCardProps) {
@@ -29,14 +30,14 @@ export function TransportCard({ transport, onEdit }: TransportCardProps) {
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-xs text-muted-foreground">
-            <TransportKindIcon transport={transport} />
+            <TransportKindIcon kindName={transport.kind.name} />
             No photo
           </div>
         )}
         <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
-          <Badge variant="secondary">{transport.kind}</Badge>
+          <Badge variant="secondary">{transport.kind.name}</Badge>
           <Badge variant="outline" className="bg-background/80 backdrop-blur">
-            {transport.drivenBy}
+            {transport.drivenBy.name}
           </Badge>
         </div>
       </div>
@@ -50,7 +51,7 @@ export function TransportCard({ transport, onEdit }: TransportCardProps) {
           </span>
           <span className="inline-flex items-center gap-1">
             <UserRound className="size-3.5" />
-            {transport.drivenBy}
+            {transport.drivenBy.name}
           </span>
         </div>
       </CardHeader>

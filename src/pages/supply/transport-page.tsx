@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { errorMessage } from '@/api/client'
+import { listSupplyOptions } from '@/api/supply-options'
 import { listTransports, type TransportListMeta } from '@/api/transports'
 import { TransportCard } from '@/components/supply/transport-card'
 import { TransportFilters } from '@/components/supply/transport-filters'
@@ -26,11 +27,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import type {
-  Transport,
-  TransportDrivenBy,
-  TransportKind,
-} from './transport-data'
+import type { SupplyOptionsGroups } from './supply-option-data'
+import type { Transport } from './transport-data'
 import {
   countActiveTransportFilters,
   INITIAL_TRANSPORT_FILTERS,
@@ -70,6 +68,7 @@ export function TransportPage() {
   const [limit, setLimit] = useState(9)
   const [transports, setTransports] = useState<Transport[]>([])
   const [meta, setMeta] = useState<TransportListMeta | null>(null)
+  const [options, setOptions] = useState<SupplyOptionsGroups | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
@@ -88,11 +87,8 @@ export function TransportPage() {
           page,
           limit,
           q: filters.query.trim() || undefined,
-          kind: filters.kind !== 'all' ? (filters.kind as TransportKind) : undefined,
-          drivenBy:
-            filters.drivenBy !== 'all'
-              ? (filters.drivenBy as TransportDrivenBy)
-              : undefined,
+          kindId: filters.kindId !== 'all' ? filters.kindId : undefined,
+          drivenById: filters.drivenById !== 'all' ? filters.drivenById : undefined,
         },
         controller.signal,
       )
@@ -121,6 +117,30 @@ export function TransportPage() {
       controller.abort()
     }
   }, [filters, limit, page, reloadToken])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let cancelled = false
+
+    listSupplyOptions(controller.signal)
+      .then((result) => {
+        if (!cancelled) {
+          setOptions(result.data)
+        }
+      })
+      .catch((loadError: unknown) => {
+        if (cancelled) return
+        if (loadError instanceof DOMException && loadError.name === 'AbortError') {
+          return
+        }
+        setError(errorMessage(loadError))
+      })
+
+    return () => {
+      cancelled = true
+      controller.abort()
+    }
+  }, [reloadToken])
 
   const total = meta?.total ?? 0
   const totalPages = meta?.totalPages ?? 0
@@ -162,7 +182,11 @@ export function TransportPage() {
           <Badge variant="secondary">
             {total} {total === 1 ? 'transport' : 'transports'}
           </Badge>
-          <Button type="button" onClick={() => setDialog({ mode: 'create' })}>
+          <Button
+            type="button"
+            disabled={!options}
+            onClick={() => setDialog({ mode: 'create' })}
+          >
             <Plus />
             Add transport
           </Button>
@@ -171,6 +195,8 @@ export function TransportPage() {
 
       <TransportFilters
         filters={filters}
+        kinds={options?.transportKinds ?? []}
+        drivenByOptions={options?.transportDrivenBy ?? []}
         onChange={handleFiltersChange}
         onReset={handleResetFilters}
       />
@@ -209,7 +235,7 @@ export function TransportPage() {
             <TransportCard
               key={transport.id}
               transport={transport}
-              onEdit={() => setDialog({ mode: 'edit', transport })}
+              onEdit={options ? () => setDialog({ mode: 'edit', transport }) : undefined}
             />
           ))}
         </div>
@@ -228,7 +254,12 @@ export function TransportPage() {
               Clear filters
             </Button>
           ) : (
-            <Button type="button" size="sm" onClick={() => setDialog({ mode: 'create' })}>
+            <Button
+              type="button"
+              size="sm"
+              disabled={!options}
+              onClick={() => setDialog({ mode: 'create' })}
+            >
               <Plus />
               Add transport
             </Button>
@@ -321,7 +352,7 @@ export function TransportPage() {
         </div>
       ) : null}
 
-      {dialog ? (
+      {dialog && options ? (
         <TransportFormDialog
           key={dialog.mode === 'edit' ? dialog.transport.id : 'create'}
           open
@@ -329,6 +360,8 @@ export function TransportPage() {
             if (!open) setDialog(null)
           }}
           transport={dialog.mode === 'edit' ? dialog.transport : null}
+          kindOptions={options.transportKinds}
+          drivenByOptions={options.transportDrivenBy}
           onSaved={handleSaved}
         />
       ) : null}

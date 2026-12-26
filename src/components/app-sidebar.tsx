@@ -1,4 +1,12 @@
-import { BedDouble, BusFront, ChevronDown, Compass, House, PackageOpen } from 'lucide-react'
+import {
+  BedDouble,
+  BusFront,
+  ChevronDown,
+  Compass,
+  House,
+  PackageOpen,
+  Settings2,
+} from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
 
 import {
@@ -26,6 +34,7 @@ const supplyItems = [
   { title: 'Stays', to: '/supply/stays', icon: BedDouble },
   { title: 'Transport', to: '/supply/transport', icon: BusFront },
   { title: 'Activities', to: '/supply/activities', icon: Compass },
+  { title: 'Supply Options', to: '/supply/options', icon: Settings2 },
 ] as const
 
 export function AppSidebar() {
