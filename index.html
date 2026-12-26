@@ -3,13 +3,39 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#151a23" />
     <meta
-      name="description"
-      content="Curiomiles internal tools."
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0a" />
+    <meta name="description" content="Curiomiles internal tools." />
     <title>Curiomiles Internal</title>
+    <script>
+      ;(function () {
+        try {
+          var stored = localStorage.getItem('curiomiles.theme')
+          var preference =
+            stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system'
+          var dark =
+            preference === 'dark' ||
+            (preference === 'system' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches)
+          var root = document.documentElement
+          root.classList.add(dark ? 'dark' : 'light')
+          root.style.colorScheme = dark ? 'dark' : 'light'
+          var metas = document.querySelectorAll('meta[name="theme-color"]')
+          if (metas.length) {
+            metas[0].removeAttribute('media')
+            metas[0].setAttribute('content', dark ? '#0a0a0a' : '#ffffff')
+            for (var i = 1; i < metas.length; i += 1) metas[i].remove()
+          }
+        } catch (error) {
+          /* Storage or matchMedia unavailable; defaults apply. */
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,13 +1,16 @@
 # Curiomiles Internal Frontend
 
 Base frontend scaffold for the Curiomiles internal tools, built with Vite,
-React 19, and TypeScript. It contains only the shell, tooling, and dev proxy
-configuration. Features, pages, and routes are added on top.
+React 19, TypeScript, Tailwind CSS v4, and shadcn/ui. It contains the app shell,
+design tokens, light/dark theming, and dev proxy configuration. Features, pages,
+and routes are added on top.
 
 ## Tech stack
 
 - React 19 + TypeScript
 - Vite 8
+- Tailwind CSS v4 (`@tailwindcss/vite`)
+- shadcn/ui (Radix, Nova preset) + Lucide icons
 - oxlint
 
 ## Getting started
@@ -37,13 +40,48 @@ to `VITE_PROXY_TARGET` (default `http://localhost:4000`).
 
 ```
 src/
-├── App.tsx          # Root application component
-├── main.tsx         # Browser entry
-├── index.css        # Base styles
-└── vite-env.d.ts    # Vite environment typings
+├── components/
+│   ├── ui/                  # shadcn/ui components (button, card, badge, ...)
+│   ├── mode-toggle.tsx      # Light / Dark / System menu
+│   ├── theme-context.ts     # Theme context + useTheme hook
+│   └── theme-provider.tsx   # Applies .dark/.light on <html>
+├── lib/
+│   └── utils.ts             # cn() helper
+├── App.tsx                  # Root application component
+├── main.tsx                 # Browser entry (wraps App in ThemeProvider)
+├── index.css                # Tailwind import + shadcn theme tokens
+└── vite-env.d.ts            # Vite environment typings
 public/
 └── favicon.svg
+components.json              # shadcn/ui configuration
 ```
+
+## shadcn/ui
+
+- `components.json` configures shadcn/ui (style `radix-nova`, neutral base,
+  Tailwind v4 CSS variables, `@/` aliases).
+- UI primitives live in `src/components/ui/`. Add more with the CLI rather than
+  hand-rolling components:
+
+  ```bash
+  npx shadcn@latest add <component>
+  ```
+
+- Theme tokens (`--background`, `--foreground`, `--primary`, `--border`, …) are
+  defined in `src/index.css`; customise them there, not with hard-coded colours.
+- The `@/` alias maps to `src/` in `vite.config.ts` and both tsconfigs.
+
+## Dark mode
+
+- `ThemeProvider` toggles the `dark` / `light` class on `<html>`, syncs
+  `color-scheme` and `theme-color`, persists the preference in
+  `localStorage['curiomiles.theme']`, and follows OS changes in System mode.
+- `ModeToggle` (shadcn `Button` + `DropdownMenu`) switches between Light, Dark,
+  and System.
+- The inline script in `index.html` applies the saved class before paint to
+  avoid a theme flash.
+- Style both themes with shadcn tokens and Tailwind `dark:` variants; keep
+  layouts responsive across mobile and desktop.
 
 ## Environment variables
 

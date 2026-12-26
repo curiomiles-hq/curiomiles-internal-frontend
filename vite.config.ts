@@ -1,4 +1,7 @@
+import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 
 export default defineConfig(({ mode }) => {
@@ -7,7 +10,12 @@ export default defineConfig(({ mode }) => {
     process.env.VITE_PROXY_TARGET || env.VITE_PROXY_TARGET || 'http://localhost:4000'
 
   return {
-    plugins: [react()],
+    plugins: [react(), tailwindcss()],
+    resolve: {
+      alias: {
+        '@': path.resolve(path.dirname(fileURLToPath(import.meta.url)), './src'),
+      },
+    },
     server: {
       port: 5173,
       proxy: {
