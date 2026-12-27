@@ -45,7 +45,8 @@ src/
 │   ├── stays.ts             # stays + options/amenities endpoints
 │   ├── transports.ts        # transports list/create/update endpoints
 │   ├── activities.ts        # activities list/create/update endpoints
-│   └── supply-options.ts    # supply options list/create/update/delete endpoints
+│   ├── supply-options.ts    # supply options list/create/update/delete endpoints
+│   └── users.ts             # users list/create/update endpoints
 ├── components/
 │   ├── ui/                  # shadcn/ui components
 │   ├── supply/
@@ -60,6 +61,10 @@ src/
 │   │   ├── activity-form-dialog.tsx  # add/edit activity dialog
 │   │   ├── supply-option-edit-dialog.tsx   # rename supply option
 │   │   └── supply-option-delete-dialog.tsx # delete supply option
+│   ├── users/
+│   │   ├── user-card.tsx        # user listing card + edit action
+│   │   ├── user-filters.tsx     # search, department, designation filters
+│   │   └── user-form-dialog.tsx # onboard/edit user dialog
 │   ├── phone-number-field.tsx # country code + national number input
 │   ├── app-layout.tsx       # Sidebar shell + top bar + Outlet
 │   ├── app-sidebar.tsx      # Sidebar navigation (Home, Supply subsections)
@@ -87,6 +92,10 @@ src/
 │       ├── supply-options-page.tsx # Supply option tabs + add/edit/delete
 │       ├── supply-option-data.ts  # option categories, tabs, DTO types
 │       └── supply-placeholder-page.tsx
+│   └── users/
+│       ├── users-page.tsx         # Users listing, filters, pagination
+│       ├── user-data.ts           # user DTO types
+│       └── user-filter-state.ts   # filter state helpers
 ├── App.tsx                  # Routes
 ├── main.tsx                 # Browser entry (router, theme, tooltip providers)
 ├── index.css                # Tailwind import + shadcn theme tokens
@@ -100,6 +109,7 @@ components.json              # shadcn/ui configuration
 
 - The app shell uses the shadcn `Sidebar` (collapsible to icons on desktop,
   off-canvas sheet on mobile).
+- **Workspace** contains Home and Users (`/users`).
 - **Supply** is a collapsible sidebar section with four links:
   - Stays — `/supply/stays`
   - Transport — `/supply/transport`
@@ -107,6 +117,22 @@ components.json              # shadcn/ui configuration
   - Supply Options — `/supply/options`
 - Routes are declared in `src/App.tsx` with React Router; page files live in
   `src/pages/`.
+
+## Users
+
+- `/users` lists internal users from the backend (`GET /api/v1/users`) with
+  server-side name/email search, department and designation filters (options
+  come from API facets), and pagination.
+- **Onboard user** opens a dialog to create a user (`POST /api/v1/users`) with
+  first name, last name, phone number (country code + number via
+  `libphonenumber-js`), email, designation, and department.
+- **Edit** on each user card opens the same dialog prefilled
+  (`PATCH /api/v1/users/:id`).
+- Department and designation are captured per user so access can later be
+  assigned at department and designation level; department/designation inputs
+  suggest existing values from list facets.
+- Data is stored in MongoDB (`users`); seed local data with the backend's
+  `npm run seed:users-sample`.
 
 ## Supply — Stays
 

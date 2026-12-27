@@ -6,6 +6,7 @@ import {
   House,
   PackageOpen,
   Settings2,
+  Users,
 } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
 
@@ -72,6 +73,19 @@ export function AppSidebar() {
                   <NavLink to="/" end>
                     <House />
                     <span>Home</span>
+                  </NavLink>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={pathname.startsWith('/users')}
+                  tooltip="Users"
+                >
+                  <NavLink to="/users">
+                    <Users />
+                    <span>Users</span>
                   </NavLink>
                 </SidebarMenuButton>
               </SidebarMenuItem>
