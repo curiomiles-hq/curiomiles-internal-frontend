@@ -1,15 +1,19 @@
 import {
   BedDouble,
+  Briefcase,
+  Building2,
   BusFront,
   ChevronDown,
   Compass,
   House,
   PackageOpen,
   Settings2,
+  ShieldCheck,
   Users,
 } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
 
+import { useAuth } from '@/auth/auth-context'
 import {
   Collapsible,
   CollapsibleContent,
@@ -30,18 +34,67 @@ import {
   SidebarMenuSubItem,
   SidebarRail,
 } from '@/components/ui/sidebar'
+import type { PermissionKey } from '@/pages/access/access-data'
 
-const supplyItems = [
-  { title: 'Stays', to: '/supply/stays', icon: BedDouble },
-  { title: 'Transport', to: '/supply/transport', icon: BusFront },
-  { title: 'Activities', to: '/supply/activities', icon: Compass },
-  { title: 'Supply Options', to: '/supply/options', icon: Settings2 },
-] as const
+interface SidebarLinkItem {
+  title: string
+  to: string
+  icon: typeof House
+  permission: PermissionKey
+}
+
+const supplyItems: SidebarLinkItem[] = [
+  { title: 'Stays', to: '/supply/stays', icon: BedDouble, permission: 'supply.stays' },
+  {
+    title: 'Transport',
+    to: '/supply/transport',
+    icon: BusFront,
+    permission: 'supply.transport',
+  },
+  {
+    title: 'Activities',
+    to: '/supply/activities',
+    icon: Compass,
+    permission: 'supply.activities',
+  },
+  {
+    title: 'Supply Options',
+    to: '/supply/options',
+    icon: Settings2,
+    permission: 'supply.options',
+  },
+]
+
+const accessItems: SidebarLinkItem[] = [
+  {
+    title: 'Departments',
+    to: '/access/departments',
+    icon: Building2,
+    permission: 'access.departments',
+  },
+  {
+    title: 'Designations',
+    to: '/access/designations',
+    icon: Briefcase,
+    permission: 'access.designations',
+  },
+  {
+    title: 'Permissions',
+    to: '/access/permissions',
+    icon: ShieldCheck,
+    permission: 'access.permissions',
+  },
+]
 
 export function AppSidebar() {
   const { pathname } = useLocation()
+  const { can } = useAuth()
   const isHome = pathname === '/'
+  const canViewUsers = can('users.view')
+  const visibleSupplyItems = supplyItems.filter((item) => can(item.permission))
+  const visibleAccessItems = accessItems.filter((item) => can(item.permission))
   const isSupplyActive = supplyItems.some((item) => pathname.startsWith(item.to))
+  const isAccessActive = accessItems.some((item) => pathname.startsWith(item.to))
 
   return (
     <Sidebar collapsible="icon">
@@ -77,47 +130,82 @@ export function AppSidebar() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
 
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  isActive={pathname.startsWith('/users')}
-                  tooltip="Users"
-                >
-                  <NavLink to="/users">
-                    <Users />
-                    <span>Users</span>
-                  </NavLink>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              {visibleSupplyItems.length > 0 ? (
+                <Collapsible defaultOpen={isSupplyActive} className="group/collapsible">
+                  <SidebarMenuItem>
+                    <CollapsibleTrigger asChild>
+                      <SidebarMenuButton tooltip="Supply" isActive={isSupplyActive}>
+                        <PackageOpen />
+                        <span>Supply</span>
+                        <ChevronDown className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
+                      </SidebarMenuButton>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                      <SidebarMenuSub>
+                        {visibleSupplyItems.map((item) => {
+                          const Icon = item.icon
+                          return (
+                            <SidebarMenuSubItem key={item.to}>
+                              <SidebarMenuSubButton asChild isActive={pathname === item.to}>
+                                <NavLink to={item.to}>
+                                  <Icon />
+                                  <span>{item.title}</span>
+                                </NavLink>
+                              </SidebarMenuSubButton>
+                            </SidebarMenuSubItem>
+                          )
+                        })}
+                      </SidebarMenuSub>
+                    </CollapsibleContent>
+                  </SidebarMenuItem>
+                </Collapsible>
+              ) : null}
 
-              <Collapsible defaultOpen={isSupplyActive} className="group/collapsible">
+              {canViewUsers ? (
                 <SidebarMenuItem>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton tooltip="Supply" isActive={isSupplyActive}>
-                      <PackageOpen />
-                      <span>Supply</span>
-                      <ChevronDown className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
-                      {supplyItems.map((item) => {
-                        const Icon = item.icon
-                        return (
-                          <SidebarMenuSubItem key={item.to}>
-                            <SidebarMenuSubButton asChild isActive={pathname === item.to}>
-                              <NavLink to={item.to}>
-                                <Icon />
-                                <span>{item.title}</span>
-                              </NavLink>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
-                        )
-                      })}
-                    </SidebarMenuSub>
-                  </CollapsibleContent>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname.startsWith('/users')}
+                    tooltip="Users"
+                  >
+                    <NavLink to="/users">
+                      <Users />
+                      <span>Users</span>
+                    </NavLink>
+                  </SidebarMenuButton>
                 </SidebarMenuItem>
-              </Collapsible>
+              ) : null}
+
+              {visibleAccessItems.length > 0 ? (
+                <Collapsible defaultOpen={isAccessActive} className="group/access">
+                  <SidebarMenuItem>
+                    <CollapsibleTrigger asChild>
+                      <SidebarMenuButton tooltip="Access Control" isActive={isAccessActive}>
+                        <ShieldCheck />
+                        <span>Access Control</span>
+                        <ChevronDown className="ml-auto transition-transform duration-200 group-data-[state=open]/access:rotate-180" />
+                      </SidebarMenuButton>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                      <SidebarMenuSub>
+                        {visibleAccessItems.map((item) => {
+                          const Icon = item.icon
+                          return (
+                            <SidebarMenuSubItem key={item.to}>
+                              <SidebarMenuSubButton asChild isActive={pathname === item.to}>
+                                <NavLink to={item.to}>
+                                  <Icon />
+                                  <span>{item.title}</span>
+                                </NavLink>
+                              </SidebarMenuSubButton>
+                            </SidebarMenuSubItem>
+                          )
+                        })}
+                      </SidebarMenuSub>
+                    </CollapsibleContent>
+                  </SidebarMenuItem>
+                </Collapsible>
+              ) : null}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

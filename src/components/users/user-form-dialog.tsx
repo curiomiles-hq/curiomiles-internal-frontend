@@ -16,7 +16,15 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { isValidPhoneNumberParts } from '@/lib/phone'
+import type { NamedRef } from '@/pages/access/access-data'
 import type { User } from '@/pages/users/user-data'
 
 type UserFieldKey =
@@ -55,8 +63,8 @@ function fieldForServerError(code: string, path?: string): UserFieldKey | null {
   if (pathKey === 'lastName') return 'lastName'
   if (pathKey === 'phoneNumber' || pathKey === 'phoneCountryCode') return 'phoneNumber'
   if (pathKey === 'email') return 'email'
-  if (pathKey === 'designation') return 'designation'
-  if (pathKey === 'department') return 'department'
+  if (pathKey === 'designationId' || pathKey === 'designation') return 'designation'
+  if (pathKey === 'departmentId' || pathKey === 'department') return 'department'
 
   if (code.startsWith('USER_FIRST_NAME')) return 'firstName'
   if (code.startsWith('USER_LAST_NAME')) return 'lastName'
@@ -85,12 +93,22 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   )
 }
 
+function mergeOptionRefs(base: NamedRef[], extra: NamedRef[]): NamedRef[] {
+  const map = new Map(base.map((option) => [option.id, option]))
+  for (const option of extra) {
+    if (!map.has(option.id)) {
+      map.set(option.id, option)
+    }
+  }
+  return Array.from(map.values()).sort((left, right) => left.name.localeCompare(right.name))
+}
+
 interface UserFormDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   user: User | null
-  departmentOptions: string[]
-  designationOptions: string[]
+  departments: NamedRef[]
+  designations: NamedRef[]
   onSaved: (user: User) => void
 }
 
@@ -98,10 +116,13 @@ export function UserFormDialog({
   open,
   onOpenChange,
   user,
-  departmentOptions,
-  designationOptions,
+  departments,
+  designations,
   onSaved,
 }: UserFormDialogProps) {
+  const departmentList = mergeOptionRefs(departments, user ? [user.department] : [])
+  const designationList = mergeOptionRefs(designations, user ? [user.designation] : [])
+
   const [firstName, setFirstName] = useState(user?.firstName ?? '')
   const [lastName, setLastName] = useState(user?.lastName ?? '')
   const [phoneCountryCode, setPhoneCountryCode] = useState(
@@ -109,8 +130,12 @@ export function UserFormDialog({
   )
   const [phoneNumber, setPhoneNumber] = useState(user?.phoneNumber ?? '')
   const [email, setEmail] = useState(user?.email ?? '')
-  const [designation, setDesignation] = useState(user?.designation ?? '')
-  const [department, setDepartment] = useState(user?.department ?? '')
+  const [designationId, setDesignationId] = useState(
+    user?.designation.id ?? designationList[0]?.id ?? '',
+  )
+  const [departmentId, setDepartmentId] = useState(
+    user?.department.id ?? departmentList[0]?.id ?? '',
+  )
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<UserFieldErrors>({})
   const [saving, setSaving] = useState(false)
@@ -139,8 +164,6 @@ export function UserFormDialog({
     const trimmedLastName = lastName.trim()
     const trimmedEmail = email.trim()
     const trimmedPhoneNumber = phoneNumber.trim()
-    const trimmedDesignation = designation.trim()
-    const trimmedDepartment = department.trim()
 
     const errors: UserFieldErrors = {}
     if (!trimmedFirstName) {
@@ -153,24 +176,17 @@ export function UserFormDialog({
     } else if (trimmedLastName.length > 60) {
       errors.lastName = 'Last name must be 60 characters or fewer.'
     }
-    if (
-      trimmedEmail.length > 254 ||
-      !EMAIL_PATTERN.test(trimmedEmail)
-    ) {
+    if (trimmedEmail.length > 254 || !EMAIL_PATTERN.test(trimmedEmail)) {
       errors.email = 'Enter a valid email address.'
     }
     if (!isValidPhoneNumberParts(phoneCountryCode, trimmedPhoneNumber)) {
       errors.phoneNumber = 'Enter a valid phone number for the selected country code.'
     }
-    if (!trimmedDesignation) {
-      errors.designation = 'Enter a designation.'
-    } else if (trimmedDesignation.length > 80) {
-      errors.designation = 'Designation must be 80 characters or fewer.'
+    if (!designationId) {
+      errors.designation = 'Choose a designation.'
     }
-    if (!trimmedDepartment) {
-      errors.department = 'Enter a department.'
-    } else if (trimmedDepartment.length > 80) {
-      errors.department = 'Department must be 80 characters or fewer.'
+    if (!departmentId) {
+      errors.department = 'Choose a department.'
     }
 
     if (Object.keys(errors).length > 0) {
@@ -185,8 +201,8 @@ export function UserFormDialog({
       phoneCountryCode,
       phoneNumber: trimmedPhoneNumber,
       email: trimmedEmail,
-      designation: trimmedDesignation,
-      department: trimmedDepartment,
+      designationId,
+      departmentId,
     }
 
     setSaving(true)
@@ -238,7 +254,7 @@ export function UserFormDialog({
           <DialogDescription>
             {user
               ? 'Update the user details and save your changes.'
-              : 'Add a user with their contact, department, and designation details.'}
+              : 'Add a user with their contact, designation, and department details.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -328,52 +344,61 @@ export function UserFormDialog({
 
             <div className="space-y-1.5">
               <Label htmlFor="user-designation">Designation</Label>
-              <Input
-                id="user-designation"
-                list="user-designation-options"
-                value={designation}
-                onChange={(event) => {
-                  setDesignation(event.target.value)
+              <Select
+                value={designationId}
+                onValueChange={(value) => {
+                  setDesignationId(value)
                   clearFieldError('designation')
                 }}
-                placeholder="e.g. Operations Executive"
-                aria-invalid={Boolean(fieldErrors.designation) || undefined}
-                aria-describedby={
-                  fieldErrors.designation ? 'user-designation-error' : undefined
-                }
-              />
-              <datalist id="user-designation-options">
-                {designationOptions.map((option) => (
-                  <option key={option} value={option} />
-                ))}
-              </datalist>
-              <FieldError
-                id="user-designation-error"
-                message={fieldErrors.designation}
-              />
+              >
+                <SelectTrigger
+                  id="user-designation"
+                  className="w-full"
+                  aria-invalid={Boolean(fieldErrors.designation) || undefined}
+                  aria-describedby={
+                    fieldErrors.designation ? 'user-designation-error' : undefined
+                  }
+                >
+                  <SelectValue placeholder="Select designation" />
+                </SelectTrigger>
+                <SelectContent>
+                  {designationList.map((option) => (
+                    <SelectItem key={option.id} value={option.id}>
+                      {option.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FieldError id="user-designation-error" message={fieldErrors.designation} />
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="user-department">Department</Label>
-              <Input
-                id="user-department"
-                list="user-department-options"
-                value={department}
-                onChange={(event) => {
-                  setDepartment(event.target.value)
+              <Select
+                value={departmentId}
+                onValueChange={(value) => {
+                  setDepartmentId(value)
                   clearFieldError('department')
                 }}
-                placeholder="e.g. Operations"
-                aria-invalid={Boolean(fieldErrors.department) || undefined}
-                aria-describedby={
-                  fieldErrors.department ? 'user-department-error' : undefined
-                }
-              />
-              <datalist id="user-department-options">
-                {departmentOptions.map((option) => (
-                  <option key={option} value={option} />
-                ))}
-              </datalist>
+              >
+                <SelectTrigger
+                  id="user-department"
+                  className="w-full"
+                  aria-invalid={Boolean(fieldErrors.department) || undefined}
+                  aria-describedby={
+                    fieldErrors.department ? 'user-department-error' : undefined
+                  }
+                >
+                  <SelectValue placeholder="Select department" />
+                </SelectTrigger>
+                <SelectContent>
+                  {departmentList.map((option) => (
+                    <SelectItem key={option.id} value={option.id}>
+                      {option.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <FieldError id="user-department-error" message={fieldErrors.department} />
             </div>
           </div>

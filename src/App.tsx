@@ -1,8 +1,13 @@
 import { Route, Routes } from 'react-router-dom'
 
+import { RequireAuth } from '@/auth/require-auth'
+import { RequirePermission } from '@/components/access/require-permission'
 import { AppLayout } from '@/components/app-layout'
 import { HomePage } from '@/pages/home-page'
+import { LoginPage } from '@/pages/login-page'
 import { NotFoundPage } from '@/pages/not-found-page'
+import { DepartmentsPage, DesignationsPage } from '@/pages/access/access-taxonomy-page'
+import { PermissionsPage } from '@/pages/access/permissions-page'
 import { ActivitiesPage } from '@/pages/supply/activities-page'
 import { StaysPage } from '@/pages/supply/stays-page'
 import { SupplyOptionsPage } from '@/pages/supply/supply-options-page'
@@ -12,14 +17,76 @@ import { UsersPage } from '@/pages/users/users-page'
 export default function App() {
   return (
     <Routes>
-      <Route element={<AppLayout />}>
-        <Route index element={<HomePage />} />
-        <Route path="users" element={<UsersPage />} />
-        <Route path="supply/stays" element={<StaysPage />} />
-        <Route path="supply/transport" element={<TransportPage />} />
-        <Route path="supply/activities" element={<ActivitiesPage />} />
-        <Route path="supply/options" element={<SupplyOptionsPage />} />
-        <Route path="*" element={<NotFoundPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route element={<RequireAuth />}>
+        <Route element={<AppLayout />}>
+          <Route index element={<HomePage />} />
+          <Route
+            path="users"
+            element={
+              <RequirePermission permission="users.view">
+                <UsersPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="supply/stays"
+            element={
+              <RequirePermission permission="supply.stays">
+                <StaysPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="supply/transport"
+            element={
+              <RequirePermission permission="supply.transport">
+                <TransportPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="supply/activities"
+            element={
+              <RequirePermission permission="supply.activities">
+                <ActivitiesPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="supply/options"
+            element={
+              <RequirePermission permission="supply.options">
+                <SupplyOptionsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="access/departments"
+            element={
+              <RequirePermission permission="access.departments">
+                <DepartmentsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="access/designations"
+            element={
+              <RequirePermission permission="access.designations">
+                <DesignationsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="access/permissions"
+            element={
+              <RequirePermission permission="access.permissions">
+                <PermissionsPage />
+              </RequirePermission>
+            }
+          />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
       </Route>
     </Routes>
   )

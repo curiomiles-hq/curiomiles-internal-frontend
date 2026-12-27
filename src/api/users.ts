@@ -7,8 +7,8 @@ export interface UserPayload {
   phoneCountryCode: string
   phoneNumber: string
   email: string
-  designation: string
-  department: string
+  designationId: string
+  departmentId: string
 }
 
 export interface UserListMeta {
@@ -16,18 +16,14 @@ export interface UserListMeta {
   limit: number
   total: number
   totalPages: number
-  facets: {
-    departments: string[]
-    designations: string[]
-  }
 }
 
 export interface UserListParams {
   page: number
   limit: number
   q?: string
-  department?: string
-  designation?: string
+  departmentId?: string
+  designationId?: string
 }
 
 interface DataEnvelope<T> {
@@ -46,8 +42,8 @@ export async function listUsers(
   query.set('page', String(params.page))
   query.set('limit', String(params.limit))
   if (params.q?.trim()) query.set('q', params.q.trim())
-  if (params.department) query.set('department', params.department)
-  if (params.designation) query.set('designation', params.designation)
+  if (params.departmentId) query.set('departmentId', params.departmentId)
+  if (params.designationId) query.set('designationId', params.designationId)
 
   return apiRequest<ListEnvelope<User[]>>('/users', { query, signal })
 }

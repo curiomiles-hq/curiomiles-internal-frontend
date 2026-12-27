@@ -1,3 +1,5 @@
+import type { NamedRef } from '@/pages/access/access-data'
+
 export interface User {
   id: string
   firstName: string
@@ -5,6 +7,6 @@ export interface User {
   phoneCountryCode: string
   phoneNumber: string
   email: string
-  designation: string
-  department: string
+  designation: NamedRef
+  department: NamedRef
 }

@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import type { NamedRef } from '@/pages/access/access-data'
 import {
   countActiveUserFilters,
   type UserFilterState,
@@ -17,8 +18,8 @@ import {
 
 interface UserFiltersProps {
   filters: UserFilterState
-  departments: string[]
-  designations: string[]
+  departments: NamedRef[]
+  designations: NamedRef[]
   onChange: (next: UserFilterState) => void
   onReset: () => void
 }
@@ -74,8 +75,8 @@ export function UserFilters({
         <div className="space-y-1.5">
           <Label className="text-xs text-muted-foreground">Department</Label>
           <Select
-            value={filters.department}
-            onValueChange={(value) => update('department', value)}
+            value={filters.departmentId}
+            onValueChange={(value) => update('departmentId', value)}
           >
             <SelectTrigger className="w-full" aria-label="Department">
               <SelectValue />
@@ -83,8 +84,8 @@ export function UserFilters({
             <SelectContent>
               <SelectItem value="all">All departments</SelectItem>
               {departments.map((department) => (
-                <SelectItem key={department} value={department}>
-                  {department}
+                <SelectItem key={department.id} value={department.id}>
+                  {department.name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -94,8 +95,8 @@ export function UserFilters({
         <div className="space-y-1.5">
           <Label className="text-xs text-muted-foreground">Designation</Label>
           <Select
-            value={filters.designation}
-            onValueChange={(value) => update('designation', value)}
+            value={filters.designationId}
+            onValueChange={(value) => update('designationId', value)}
           >
             <SelectTrigger className="w-full" aria-label="Designation">
               <SelectValue />
@@ -103,8 +104,8 @@ export function UserFilters({
             <SelectContent>
               <SelectItem value="all">All designations</SelectItem>
               {designations.map((designation) => (
-                <SelectItem key={designation} value={designation}>
-                  {designation}
+                <SelectItem key={designation.id} value={designation.id}>
+                  {designation.name}
                 </SelectItem>
               ))}
             </SelectContent>

@@ -41,12 +41,14 @@ to `VITE_PROXY_TARGET` (default `http://localhost:4000`).
 ```
 src/
 ├── api/
-│   ├── client.ts            # fetch wrapper, ApiError, production API base
+│   ├── client.ts            # fetch wrapper, ApiError, Bearer token + 401 handling
+│   ├── auth.ts              # Google SSO login + /auth/me endpoints
 │   ├── stays.ts             # stays + options/amenities endpoints
 │   ├── transports.ts        # transports list/create/update endpoints
 │   ├── activities.ts        # activities list/create/update endpoints
 │   ├── supply-options.ts    # supply options list/create/update/delete endpoints
-│   └── users.ts             # users list/create/update endpoints
+│   ├── users.ts             # users list/create/update endpoints
+│   └── access.ts            # departments/designations + permissions endpoints
 ├── components/
 │   ├── ui/                  # shadcn/ui components
 │   ├── supply/
@@ -65,12 +67,24 @@ src/
 │   │   ├── user-card.tsx        # user listing card + edit action
 │   │   ├── user-filters.tsx     # search, department, designation filters
 │   │   └── user-form-dialog.tsx # onboard/edit user dialog
+│   ├── access/
+│   │   ├── require-permission.tsx    # route guard for permission keys
+│   │   ├── taxonomy-manager.tsx      # departments/designations CRUD page
+│   │   ├── name-edit-dialog.tsx      # rename dialog
+│   │   └── delete-confirm-dialog.tsx # delete confirmation dialog
+│   ├── auth/
+│   │   ├── google-sign-in-button.tsx # Google Identity Services button
+│   │   └── user-menu.tsx             # top-bar profile + sign out
 │   ├── phone-number-field.tsx # country code + national number input
 │   ├── app-layout.tsx       # Sidebar shell + top bar + Outlet
 │   ├── app-sidebar.tsx      # Sidebar navigation (Home, Supply subsections)
 │   ├── mode-toggle.tsx      # Light / Dark / System menu
 │   ├── theme-context.ts     # Theme context + useTheme hook
 │   └── theme-provider.tsx   # Applies .dark/.light on <html>
+├── auth/
+│   ├── auth-context.ts      # AuthContext + useAuth hook
+│   ├── auth-provider.tsx    # session restore via /auth/me, signIn/signOut, 401 reset
+│   └── require-auth.tsx     # redirects anonymous users to /login
 ├── hooks/
 │   └── use-mobile.ts        # Sidebar mobile breakpoint hook
 ├── lib/
@@ -78,6 +92,7 @@ src/
 │   └── utils.ts             # cn() helper
 ├── pages/
 │   ├── home-page.tsx
+│   ├── login-page.tsx
 │   ├── not-found-page.tsx
 │   └── supply/
 │       ├── stays-page.tsx         # Stays listing, filters, pagination
@@ -92,10 +107,14 @@ src/
 │       ├── supply-options-page.tsx # Supply option tabs + add/edit/delete
 │       ├── supply-option-data.ts  # option categories, tabs, DTO types
 │       └── supply-placeholder-page.tsx
-│   └── users/
-│       ├── users-page.tsx         # Users listing, filters, pagination
-│       ├── user-data.ts           # user DTO types
-│       └── user-filter-state.ts   # filter state helpers
+│   ├── users/
+│   │   ├── users-page.tsx         # Users listing, filters, pagination
+│   │   ├── user-data.ts           # user DTO types
+│   │   └── user-filter-state.ts   # filter state helpers
+│   └── access/
+│       ├── access-data.ts           # NamedRef, permission keys/catalog types
+│       ├── access-taxonomy-page.tsx # Departments / Designations pages
+│       └── permissions-page.tsx     # Permission rules by dept/designation
 ├── App.tsx                  # Routes
 ├── main.tsx                 # Browser entry (router, theme, tooltip providers)
 ├── index.css                # Tailwind import + shadcn theme tokens
@@ -105,34 +124,68 @@ public/
 components.json              # shadcn/ui configuration
 ```
 
+## Login (Google SSO only)
+
+- `/login` is the only public page. It renders the Google Identity Services
+  button (`VITE_GOOGLE_CLIENT_ID`) and exchanges the Google ID token via
+  `POST /api/v1/auth/google`.
+- Only verified Google accounts on the configured Curiomiles domain (`@curiomiles.com`)
+  that are already onboarded in Users can sign in. Unprovisioned accounts see the
+  backend error message.
+- The returned access token is stored in `localStorage['curiomiles.accessToken']`,
+  attached as `Authorization: Bearer …` by `apiRequest`, and restored via
+  `GET /api/v1/auth/me` on reload. Any 401 clears the token and redirects to
+  `/login` via `RequireAuth`.
+- The top bar shows the signed-in user menu (name, email, designation/department)
+  with **Sign out**.
+
 ## Navigation
 
 - The app shell uses the shadcn `Sidebar` (collapsible to icons on desktop,
   off-canvas sheet on mobile).
-- **Workspace** contains Home and Users (`/users`).
-- **Supply** is a collapsible sidebar section with four links:
+- **Workspace** contains Home, Supply (collapsible), Users (`/users`), and
+  Access Control (collapsible).
+- **Supply** links (each filtered by permission):
   - Stays — `/supply/stays`
   - Transport — `/supply/transport`
   - Activities — `/supply/activities`
   - Supply Options — `/supply/options`
+- **Access Control** links (each filtered by permission):
+  - Departments — `/access/departments`
+  - Designations — `/access/designations`
+  - Permissions — `/access/permissions`
 - Routes are declared in `src/App.tsx` with React Router; page files live in
   `src/pages/`.
 
 ## Users
 
 - `/users` lists internal users from the backend (`GET /api/v1/users`) with
-  server-side name/email search, department and designation filters (options
-  come from API facets), and pagination.
+  server-side name/email search, `departmentId`/`designationId` filters (option
+  lists from `/access/departments` and `/access/designations`), and pagination.
 - **Onboard user** opens a dialog to create a user (`POST /api/v1/users`) with
   first name, last name, phone number (country code + number via
-  `libphonenumber-js`), email, designation, and department.
+  `libphonenumber-js`), email, designation select, and department select.
 - **Edit** on each user card opens the same dialog prefilled
   (`PATCH /api/v1/users/:id`).
-- Department and designation are captured per user so access can later be
-  assigned at department and designation level; department/designation inputs
-  suggest existing values from list facets.
+- Onboarding/editing is hidden unless the current view has `users.manage`;
+  viewing requires `users.view`.
 - Data is stored in MongoDB (`users`); seed local data with the backend's
   `npm run seed:users-sample`.
+
+## Access Control & frontend RBAC
+
+- `/access/departments` and `/access/designations` manage department and
+  designation masters (add, rename, delete) via `/api/v1/access/*`.
+- `/access/permissions` configures which tabs/actions each department and
+  designation may use. Tabs are grouped under "Visible tabs" and actions (such
+  as "Add / edit users") under "Actions"; checking "Add / edit users"
+  automatically grants the Users tab.
+- Effective permissions for a user are the union of their department rule and
+  designation rule, returned by the login/`/auth/me` session response.
+- Permission-based UI visibility is enforced on the frontend: sidebar links,
+  route guards (`RequirePermission`), and action buttons use `useAuth().can`.
+  Backend API routes require a valid Bearer token but do not enforce individual
+  permission keys yet.
 
 ## Supply — Stays
 
@@ -242,10 +295,11 @@ components.json              # shadcn/ui configuration
 Vite only exposes variables prefixed with `VITE_` to browser code. Never put
 secrets in `.env` files.
 
-| Variable            | Default                 | Purpose                                     |
-| ------------------- | ----------------------- | ------------------------------------------- |
-| `VITE_API_BASE_URL` | `/api/v1`               | Browser-facing API base path                |
-| `VITE_PROXY_TARGET` | `http://localhost:4000` | Backend origin used by the Vite dev proxy   |
+| Variable                | Default                 | Purpose                                     |
+| ----------------------- | ----------------------- | ------------------------------------------- |
+| `VITE_API_BASE_URL`     | `/api/v1`               | Browser-facing API base path                |
+| `VITE_PROXY_TARGET`     | `http://localhost:4000` | Backend origin used by the Vite dev proxy   |
+| `VITE_GOOGLE_CLIENT_ID` | —                       | Google OAuth Web client ID for SSO sign-in  |
 
 ## Deployment (Vercel)
 

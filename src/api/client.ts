@@ -10,6 +10,33 @@ const resolvedApiBase =
     : configuredApiBase
 
 const API_BASE_URL = resolvedApiBase.replace(/\/$/, '')
+const AUTH_TOKEN_STORAGE_KEY = 'curiomiles.accessToken'
+
+export const UNAUTHORIZED_EVENT = 'curiomiles:unauthorized'
+
+export function getAuthToken(): string | null {
+  try {
+    return window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function setAuthToken(token: string): void {
+  try {
+    window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token)
+  } catch {
+    // Storage may be unavailable (private mode); the session stays in memory.
+  }
+}
+
+export function clearAuthToken(): void {
+  try {
+    window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY)
+  } catch {
+    // Ignore storage errors.
+  }
+}
 
 export class ApiError extends Error {
   readonly status: number
@@ -40,9 +67,13 @@ function buildUrl(path: string, query?: URLSearchParams): string {
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, query, signal } = options
+  const token = getAuthToken()
   const headers = new Headers()
   if (body !== undefined) {
     headers.set('Content-Type', 'application/json')
+  }
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`)
   }
 
   let response: Response
@@ -75,6 +106,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   if (!response.ok) {
+    if (response.status === 401 && token) {
+      clearAuthToken()
+      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
+    }
     const errorPayload = payload as
       | { error?: { code?: string; message?: string; details?: unknown } }
       | null

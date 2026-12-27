@@ -27,7 +27,7 @@ export function UserCard({ user, onEdit }: UserCardProps) {
               <CardTitle className="truncate text-base leading-snug sm:text-lg">
                 {user.firstName} {user.lastName}
               </CardTitle>
-              <p className="text-xs text-muted-foreground">{user.designation}</p>
+              <p className="text-xs text-muted-foreground">{user.designation.name}</p>
             </div>
           </div>
           {onEdit ? (
@@ -47,11 +47,11 @@ export function UserCard({ user, onEdit }: UserCardProps) {
         <div className="flex flex-wrap gap-1.5">
           <Badge variant="secondary">
             <Briefcase className="size-3" />
-            {user.designation}
+            {user.designation.name}
           </Badge>
           <Badge variant="outline">
             <Building2 className="size-3" />
-            {user.department}
+            {user.department.name}
           </Badge>
         </div>
       </CardHeader>

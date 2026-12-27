@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom'
 
 import { AppSidebar } from '@/components/app-sidebar'
+import { UserMenu } from '@/components/auth/user-menu'
 import { ModeToggle } from '@/components/mode-toggle'
 import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
@@ -14,6 +15,7 @@ export function AppLayout() {
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mr-1 h-4" />
           <span className="min-w-0 flex-1 truncate text-sm font-medium">Curiomiles Internal</span>
+          <UserMenu />
           <ModeToggle />
         </header>
 

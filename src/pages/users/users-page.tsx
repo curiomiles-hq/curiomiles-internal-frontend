@@ -1,8 +1,11 @@
 import { Plus } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 
+import { listDepartments, listDesignations } from '@/api/access'
 import { errorMessage } from '@/api/client'
 import { listUsers, type UserListMeta } from '@/api/users'
+import { useAuth } from '@/auth/auth-context'
 import { UserCard } from '@/components/users/user-card'
 import { UserFilters } from '@/components/users/user-filters'
 import { UserFormDialog } from '@/components/users/user-form-dialog'
@@ -26,6 +29,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import type { NamedRef } from '@/pages/access/access-data'
 import type { User } from './user-data'
 import {
   countActiveUserFilters,
@@ -61,11 +65,17 @@ function visiblePages(currentPage: number, totalPages: number): Array<number | '
 }
 
 export function UsersPage() {
+  const { can } = useAuth()
+  const canManage = can('users.manage')
+
   const [filters, setFilters] = useState<UserFilterState>(INITIAL_USER_FILTERS)
   const [page, setPage] = useState(1)
   const [limit, setLimit] = useState(9)
   const [users, setUsers] = useState<User[]>([])
   const [meta, setMeta] = useState<UserListMeta | null>(null)
+  const [departments, setDepartments] = useState<NamedRef[]>([])
+  const [designations, setDesignations] = useState<NamedRef[]>([])
+  const [accessMastersLoaded, setAccessMastersLoaded] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
@@ -84,8 +94,9 @@ export function UsersPage() {
           page,
           limit,
           q: filters.query.trim() || undefined,
-          department: filters.department !== 'all' ? filters.department : undefined,
-          designation: filters.designation !== 'all' ? filters.designation : undefined,
+          departmentId: filters.departmentId !== 'all' ? filters.departmentId : undefined,
+          designationId:
+            filters.designationId !== 'all' ? filters.designationId : undefined,
         },
         controller.signal,
       )
@@ -115,27 +126,38 @@ export function UsersPage() {
     }
   }, [filters, limit, page, reloadToken])
 
-  const departmentOptions = useMemo(
-    () =>
-      Array.from(new Set(meta?.facets.departments ?? [])).sort((left, right) =>
-        left.localeCompare(right),
-      ),
-    [meta],
-  )
+  useEffect(() => {
+    const controller = new AbortController()
+    let cancelled = false
 
-  const designationOptions = useMemo(
-    () =>
-      Array.from(new Set(meta?.facets.designations ?? [])).sort((left, right) =>
-        left.localeCompare(right),
-      ),
-    [meta],
-  )
+    Promise.all([listDepartments(controller.signal), listDesignations(controller.signal)])
+      .then(([departmentResult, designationResult]) => {
+        if (cancelled) return
+        setDepartments(departmentResult.data)
+        setDesignations(designationResult.data)
+        setAccessMastersLoaded(true)
+      })
+      .catch((loadError: unknown) => {
+        if (cancelled) return
+        if (loadError instanceof DOMException && loadError.name === 'AbortError') {
+          return
+        }
+        setError(errorMessage(loadError))
+      })
+
+    return () => {
+      cancelled = true
+      controller.abort()
+    }
+  }, [reloadToken])
 
   const total = meta?.total ?? 0
   const totalPages = meta?.totalPages ?? 0
   const startIndex = total === 0 ? 0 : (page - 1) * limit + 1
   const endIndex = Math.min(total, page * limit)
   const hasActiveFilters = countActiveUserFilters(filters) > 0
+  const needsAccessSetup =
+    accessMastersLoaded && (departments.length === 0 || designations.length === 0)
 
   const handleFiltersChange = (nextFilters: UserFilterState) => {
     setFilters(nextFilters)
@@ -164,27 +186,54 @@ export function UsersPage() {
           </p>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Users</h1>
           <p className="text-sm text-muted-foreground">
-            Onboard and manage internal users by department and designation.
+            {canManage
+              ? 'Onboard and manage internal users by department and designation.'
+              : 'Browse internal users by department and designation.'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary">
             {total} {total === 1 ? 'user' : 'users'}
           </Badge>
-          <Button type="button" onClick={() => setDialog({ mode: 'create' })}>
-            <Plus />
-            Onboard user
-          </Button>
+          {canManage ? (
+            <Button
+              type="button"
+              disabled={!accessMastersLoaded}
+              onClick={() => setDialog({ mode: 'create' })}
+            >
+              <Plus />
+              Onboard user
+            </Button>
+          ) : null}
         </div>
       </div>
 
       <UserFilters
         filters={filters}
-        departments={departmentOptions}
-        designations={designationOptions}
+        departments={departments}
+        designations={designations}
         onChange={handleFiltersChange}
         onReset={handleResetFilters}
       />
+
+      {needsAccessSetup ? (
+        <Alert>
+          <AlertTitle>Set up departments and designations first</AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>Users need a department and designation.</span>
+            {departments.length === 0 ? (
+              <Link to="/access/departments" className="underline underline-offset-2">
+                Create departments
+              </Link>
+            ) : null}
+            {designations.length === 0 ? (
+              <Link to="/access/designations" className="underline underline-offset-2">
+                Create designations
+              </Link>
+            ) : null}
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
       {error ? (
         <Alert variant="destructive">
@@ -220,7 +269,7 @@ export function UsersPage() {
             <UserCard
               key={user.id}
               user={user}
-              onEdit={() => setDialog({ mode: 'edit', user })}
+              onEdit={canManage ? () => setDialog({ mode: 'edit', user }) : undefined}
             />
           ))}
         </div>
@@ -232,18 +281,25 @@ export function UsersPage() {
           <p className="text-sm text-muted-foreground">
             {hasActiveFilters
               ? 'Try adjusting or clearing the filters.'
-              : 'Onboard the first user to get started.'}
+              : canManage
+                ? 'Onboard the first user to get started.'
+                : 'No users have been onboarded yet.'}
           </p>
           {hasActiveFilters ? (
             <Button type="button" variant="outline" size="sm" onClick={handleResetFilters}>
               Clear filters
             </Button>
-          ) : (
-            <Button type="button" size="sm" onClick={() => setDialog({ mode: 'create' })}>
+          ) : canManage ? (
+            <Button
+              type="button"
+              size="sm"
+              disabled={!accessMastersLoaded}
+              onClick={() => setDialog({ mode: 'create' })}
+            >
               <Plus />
               Onboard user
             </Button>
-          )}
+          ) : null}
         </div>
       ) : null}
 
@@ -331,7 +387,7 @@ export function UsersPage() {
         </div>
       ) : null}
 
-      {dialog ? (
+      {dialog && canManage ? (
         <UserFormDialog
           key={dialog.mode === 'edit' ? dialog.user.id : 'create'}
           open
@@ -339,8 +395,8 @@ export function UsersPage() {
             if (!open) setDialog(null)
           }}
           user={dialog.mode === 'edit' ? dialog.user : null}
-          departmentOptions={departmentOptions}
-          designationOptions={designationOptions}
+          departments={departments}
+          designations={designations}
           onSaved={handleSaved}
         />
       ) : null}
