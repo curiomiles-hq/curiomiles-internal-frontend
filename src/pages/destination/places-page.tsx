@@ -635,7 +635,7 @@ export function DestinationPlacesPage() {
       >
         <SheetContent
           side="right"
-          className="w-full overflow-y-auto sm:max-w-xl"
+          className="overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
         >
           <SheetHeader>
             <SheetTitle>Place details</SheetTitle>
@@ -644,7 +644,7 @@ export function DestinationPlacesPage() {
             </SheetDescription>
           </SheetHeader>
           <div className="overflow-y-auto p-4 pt-0">
-            <PlaceDetailPanel placeId={selectedPlaceId} />
+            <PlaceDetailPanel placeId={selectedPlaceId} compact />
           </div>
         </SheetContent>
       </Sheet>

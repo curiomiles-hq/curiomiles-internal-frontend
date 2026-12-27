@@ -6,6 +6,7 @@ import {
   RotateCcw,
   ShieldAlert,
 } from 'lucide-react'
+import { cn } from 'cn'
 import { useEffect, useState } from 'react'
 
 import { errorMessage } from '@/api/client'
@@ -44,14 +45,6 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import {
   formatDate,
   formatNumber,
@@ -403,105 +396,121 @@ export function DestinationImportsPage() {
             </div>
           ) : (
             <div
-              className={loading ? 'opacity-60 transition-opacity' : ''}
+              className={cn(
+                'divide-y',
+                loading && 'opacity-60 transition-opacity',
+              )}
               aria-busy={loading}
             >
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Import source</TableHead>
-                    <TableHead>Country</TableHead>
-                    <TableHead>File</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
-                    <TableHead className="text-right">Processed</TableHead>
-                    <TableHead className="text-right">Inserted</TableHead>
-                    <TableHead className="text-right">Updated</TableHead>
-                    <TableHead className="text-right">Skipped</TableHead>
-                    <TableHead className="text-right">Failed</TableHead>
-                    <TableHead>Started</TableHead>
-                    <TableHead>Completed</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {jobs.map((job) => (
-                    <TableRow key={job.id}>
-                      <TableCell className="capitalize">
-                        {job.source}
-                        {job.dryRun ? (
-                          <Badge variant="outline" className="ml-1.5">
-                            Dry run
-                          </Badge>
-                        ) : null}
-                      </TableCell>
-                      <TableCell>{job.countryCode}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {job.countryCode}.zip
-                      </TableCell>
-                      <TableCell>
-                        <ImportStatusBadge status={job.status} />
-                        {ACTIVE_STATUSES.includes(job.status) ? (
-                          <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-muted">
-                            <div
-                              className="h-full rounded-full bg-primary transition-all"
-                              style={{ width: `${progressPercent(job)}%` }}
-                            />
-                          </div>
-                        ) : null}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatNumber(job.totalRecords)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatNumber(job.processedRecords)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatNumber(job.insertedRecords)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatNumber(job.updatedRecords)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatNumber(job.skippedRecords)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatNumber(job.failedRecords)}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                        {formatDate(job.startTime)}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                        {formatDate(job.completionTime)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-1">
+              {jobs.map((job) => {
+                const isActive = ACTIVE_STATUSES.includes(job.status)
+                const percent = progressPercent(job)
+                return (
+                  <div
+                    key={job.id}
+                    className="flex flex-col gap-3 p-4 sm:p-5"
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-medium capitalize">
+                            {job.source}
+                          </span>
+                          <ImportStatusBadge status={job.status} />
+                          {job.dryRun ? (
+                            <Badge variant="outline">Dry run</Badge>
+                          ) : null}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                          <span>
+                            Country{' '}
+                            <span className="font-medium text-foreground">
+                              {job.countryCode}
+                            </span>
+                          </span>
+                          <span className="break-all font-mono">
+                            {job.countryCode}.zip
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 flex-wrap gap-1 sm:justify-end">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openJob(job)}
+                        >
+                          <Eye /> View
+                        </Button>
+                        {job.status === 'failed' ||
+                        job.status === 'completed_with_errors' ? (
                           <Button
                             type="button"
                             variant="ghost"
                             size="sm"
-                            onClick={() => openJob(job)}
+                            disabled={retryingId === job.id}
+                            onClick={() => void handleRetry(job)}
                           >
-                            <Eye /> View
+                            <RotateCcw /> Retry
                           </Button>
-                          {job.status === 'failed' ||
-                          job.status === 'completed_with_errors' ? (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              disabled={retryingId === job.id}
-                              onClick={() => void handleRetry(job)}
-                            >
-                              <RotateCcw /> Retry
-                            </Button>
-                          ) : null}
+                        ) : null}
+                      </div>
+                    </div>
+
+                    {isActive ? (
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-xs text-muted-foreground">
+                          <span>Progress</span>
+                          <span className="tabular-nums">{percent}%</span>
                         </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                          <div
+                            className="h-full rounded-full bg-primary transition-all"
+                            style={{ width: `${percent}%` }}
+                          />
+                        </div>
+                      </div>
+                    ) : null}
+
+                    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                      {(
+                        [
+                          ['Total', job.totalRecords],
+                          ['Processed', job.processedRecords],
+                          ['Inserted', job.insertedRecords],
+                          ['Updated', job.updatedRecords],
+                          ['Skipped', job.skippedRecords],
+                          ['Failed', job.failedRecords],
+                        ] as const
+                      ).map(([label, value]) => (
+                        <div
+                          key={label}
+                          className="rounded-lg border px-2.5 py-2"
+                        >
+                          <dt className="text-[11px] tracking-wide text-muted-foreground uppercase">
+                            {label}
+                          </dt>
+                          <dd
+                            className={cn(
+                              'text-sm font-semibold tabular-nums',
+                              label === 'Failed' &&
+                                value > 0 &&
+                                'text-destructive',
+                            )}
+                          >
+                            {formatNumber(value)}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      <span>Started {formatDate(job.startTime)}</span>
+                      <span>Completed {formatDate(job.completionTime)}</span>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           )}
         </CardContent>
@@ -541,7 +550,7 @@ export function DestinationImportsPage() {
       >
         <SheetContent
           side="right"
-          className="w-full overflow-y-auto sm:max-w-xl"
+          className="overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
         >
           <SheetHeader>
             <SheetTitle>Import job details</SheetTitle>

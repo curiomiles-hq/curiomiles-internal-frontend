@@ -195,7 +195,7 @@ export function PlaceDetailPanel({
         className={compact ? 'h-48 w-full' : 'h-56 w-full'}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={compact ? 'grid gap-4' : 'grid gap-4 sm:grid-cols-2'}>
         <div className="rounded-xl border p-3">
           <p className="mb-1 flex items-center gap-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">
             <Mountain className="size-3.5" /> Geography

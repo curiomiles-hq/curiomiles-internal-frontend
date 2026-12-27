@@ -39,6 +39,7 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   SidebarRail,
+  useSidebar,
 } from '@/components/ui/sidebar'
 import type { PermissionKey } from '@/pages/access/access-data'
 
@@ -139,6 +140,7 @@ const accessItems: SidebarLinkItem[] = [
 export function AppSidebar() {
   const { pathname } = useLocation()
   const { can } = useAuth()
+  const { isMobile, setOpen } = useSidebar()
   const isHome = pathname === '/'
   const canViewUsers = can('users.view')
   const visibleSupplyItems = supplyItems.filter((item) => can(item.permission))
@@ -156,7 +158,15 @@ export function AppSidebar() {
   )
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar
+      collapsible="icon"
+      onMouseEnter={() => {
+        if (!isMobile) setOpen(true)
+      }}
+      onMouseLeave={() => {
+        if (!isMobile) setOpen(false)
+      }}
+    >
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>

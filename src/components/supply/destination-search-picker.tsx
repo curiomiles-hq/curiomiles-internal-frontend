@@ -102,7 +102,7 @@ export function DestinationSearchPicker({
   }
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="relative w-full">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
@@ -112,7 +112,7 @@ export function DestinationSearchPicker({
             disabled={disabled}
             aria-invalid={invalid || undefined}
             aria-describedby={ariaDescribedBy}
-            className="h-auto min-h-9 w-full min-w-0 justify-between gap-2 px-2.5 py-2 text-left font-normal"
+            className="h-auto min-h-9 w-full min-w-0 justify-between gap-2 px-2.5 py-2 pr-16 text-left font-normal"
           >
             <span className="flex min-w-0 flex-1 items-center gap-2">
               <MapPin className="size-4 shrink-0 text-muted-foreground" />
@@ -221,16 +221,15 @@ export function DestinationSearchPicker({
         </PopoverContent>
       </Popover>
       {clearable && (value || destinationId) ? (
-        <Button
+        <button
           type="button"
-          variant="ghost"
-          size="icon-sm"
           aria-label="Clear destination"
           disabled={disabled}
           onClick={() => onChange(null)}
+          className="absolute top-1/2 right-8 z-10 grid size-6 -translate-y-1/2 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
         >
-          <X />
-        </Button>
+          <X className="size-3.5" />
+        </button>
       ) : null}
     </div>
   )
