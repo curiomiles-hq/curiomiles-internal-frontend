@@ -1,14 +1,20 @@
 import {
   BedDouble,
+  Bookmark,
   Briefcase,
   Building2,
   BusFront,
   ChevronDown,
   Compass,
   House,
+  LayoutDashboard,
+  Map,
+  MapPin,
   PackageOpen,
   Settings2,
   ShieldCheck,
+  Tags,
+  Upload,
   Users,
 } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
@@ -44,7 +50,12 @@ interface SidebarLinkItem {
 }
 
 const supplyItems: SidebarLinkItem[] = [
-  { title: 'Stays', to: '/supply/stays', icon: BedDouble, permission: 'supply.stays' },
+  {
+    title: 'Stays',
+    to: '/supply/stays',
+    icon: BedDouble,
+    permission: 'supply.stays',
+  },
   {
     title: 'Transport',
     to: '/supply/transport',
@@ -62,6 +73,45 @@ const supplyItems: SidebarLinkItem[] = [
     to: '/supply/options',
     icon: Settings2,
     permission: 'supply.options',
+  },
+]
+
+const destinationItems: SidebarLinkItem[] = [
+  {
+    title: 'Overview',
+    to: '/destination',
+    icon: LayoutDashboard,
+    permission: 'destination.read',
+  },
+  {
+    title: 'Explore',
+    to: '/destination/explore',
+    icon: Compass,
+    permission: 'destination.read',
+  },
+  {
+    title: 'All Places',
+    to: '/destination/places',
+    icon: MapPin,
+    permission: 'destination.read',
+  },
+  {
+    title: 'My Destinations',
+    to: '/destination/my-destinations',
+    icon: Bookmark,
+    permission: 'destination.read',
+  },
+  {
+    title: 'Categories',
+    to: '/destination/categories',
+    icon: Tags,
+    permission: 'destination.read',
+  },
+  {
+    title: 'Import Management',
+    to: '/destination/imports',
+    icon: Upload,
+    permission: 'destination.import.manage',
   },
 ]
 
@@ -92,9 +142,18 @@ export function AppSidebar() {
   const isHome = pathname === '/'
   const canViewUsers = can('users.view')
   const visibleSupplyItems = supplyItems.filter((item) => can(item.permission))
+  const visibleDestinationItems = destinationItems.filter((item) =>
+    can(item.permission),
+  )
   const visibleAccessItems = accessItems.filter((item) => can(item.permission))
-  const isSupplyActive = supplyItems.some((item) => pathname.startsWith(item.to))
-  const isAccessActive = accessItems.some((item) => pathname.startsWith(item.to))
+  const isSupplyActive = supplyItems.some((item) =>
+    pathname.startsWith(item.to),
+  )
+  const isDestinationActive =
+    pathname === '/destination' || pathname.startsWith('/destination/')
+  const isAccessActive = accessItems.some((item) =>
+    pathname.startsWith(item.to),
+  )
 
   return (
     <Sidebar collapsible="icon">
@@ -107,8 +166,12 @@ export function AppSidebar() {
                   C
                 </span>
                 <span className="flex min-w-0 flex-col leading-tight">
-                  <span className="truncate text-sm font-semibold">Curiomiles</span>
-                  <span className="truncate text-xs text-muted-foreground">Internal tools</span>
+                  <span className="truncate text-sm font-semibold">
+                    Curiomiles
+                  </span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    Internal tools
+                  </span>
                 </span>
               </NavLink>
             </SidebarMenuButton>
@@ -131,10 +194,16 @@ export function AppSidebar() {
               </SidebarMenuItem>
 
               {visibleSupplyItems.length > 0 ? (
-                <Collapsible defaultOpen={isSupplyActive} className="group/collapsible">
+                <Collapsible
+                  defaultOpen={isSupplyActive}
+                  className="group/collapsible"
+                >
                   <SidebarMenuItem>
                     <CollapsibleTrigger asChild>
-                      <SidebarMenuButton tooltip="Supply" isActive={isSupplyActive}>
+                      <SidebarMenuButton
+                        tooltip="Supply"
+                        isActive={isSupplyActive}
+                      >
                         <PackageOpen />
                         <span>Supply</span>
                         <ChevronDown className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
@@ -146,8 +215,58 @@ export function AppSidebar() {
                           const Icon = item.icon
                           return (
                             <SidebarMenuSubItem key={item.to}>
-                              <SidebarMenuSubButton asChild isActive={pathname === item.to}>
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={pathname === item.to}
+                              >
                                 <NavLink to={item.to}>
+                                  <Icon />
+                                  <span>{item.title}</span>
+                                </NavLink>
+                              </SidebarMenuSubButton>
+                            </SidebarMenuSubItem>
+                          )
+                        })}
+                      </SidebarMenuSub>
+                    </CollapsibleContent>
+                  </SidebarMenuItem>
+                </Collapsible>
+              ) : null}
+
+              {visibleDestinationItems.length > 0 ? (
+                <Collapsible
+                  defaultOpen={isDestinationActive}
+                  className="group/destination"
+                >
+                  <SidebarMenuItem>
+                    <CollapsibleTrigger asChild>
+                      <SidebarMenuButton
+                        tooltip="Destination"
+                        isActive={isDestinationActive}
+                      >
+                        <Map />
+                        <span>Destination</span>
+                        <ChevronDown className="ml-auto transition-transform duration-200 group-data-[state=open]/destination:rotate-180" />
+                      </SidebarMenuButton>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                      <SidebarMenuSub>
+                        {visibleDestinationItems.map((item) => {
+                          const Icon = item.icon
+                          return (
+                            <SidebarMenuSubItem key={item.to}>
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={
+                                  item.to === '/destination'
+                                    ? pathname === '/destination'
+                                    : pathname === item.to
+                                }
+                              >
+                                <NavLink
+                                  to={item.to}
+                                  end={item.to === '/destination'}
+                                >
                                   <Icon />
                                   <span>{item.title}</span>
                                 </NavLink>
@@ -177,10 +296,16 @@ export function AppSidebar() {
               ) : null}
 
               {visibleAccessItems.length > 0 ? (
-                <Collapsible defaultOpen={isAccessActive} className="group/access">
+                <Collapsible
+                  defaultOpen={isAccessActive}
+                  className="group/access"
+                >
                   <SidebarMenuItem>
                     <CollapsibleTrigger asChild>
-                      <SidebarMenuButton tooltip="Access Control" isActive={isAccessActive}>
+                      <SidebarMenuButton
+                        tooltip="Access Control"
+                        isActive={isAccessActive}
+                      >
                         <ShieldCheck />
                         <span>Access Control</span>
                         <ChevronDown className="ml-auto transition-transform duration-200 group-data-[state=open]/access:rotate-180" />
@@ -192,7 +317,10 @@ export function AppSidebar() {
                           const Icon = item.icon
                           return (
                             <SidebarMenuSubItem key={item.to}>
-                              <SidebarMenuSubButton asChild isActive={pathname === item.to}>
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={pathname === item.to}
+                              >
                                 <NavLink to={item.to}>
                                   <Icon />
                                   <span>{item.title}</span>

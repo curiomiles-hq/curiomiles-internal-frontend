@@ -28,13 +28,13 @@ to `VITE_PROXY_TARGET` (default `http://localhost:4000`).
 
 ## Scripts
 
-| Script              | Purpose                          |
-| ------------------- | -------------------------------- |
-| `npm run dev`       | Start the Vite dev server        |
-| `npm run build`     | Type-check and build to `dist/`  |
-| `npm run preview`   | Preview the production build     |
-| `npm run typecheck` | Type-check without emitting      |
-| `npm run lint`      | Run oxlint                       |
+| Script              | Purpose                         |
+| ------------------- | ------------------------------- |
+| `npm run dev`       | Start the Vite dev server       |
+| `npm run build`     | Type-check and build to `dist/` |
+| `npm run preview`   | Preview the production build    |
+| `npm run typecheck` | Type-check without emitting     |
+| `npm run lint`      | Run oxlint                      |
 
 ## Project structure
 
@@ -48,7 +48,10 @@ src/
 │   ├── activities.ts        # activities list/create/update endpoints
 │   ├── supply-options.ts    # supply options list/create/update/delete endpoints
 │   ├── users.ts             # users list/create/update endpoints
-│   └── access.ts            # departments/designations + permissions endpoints
+│   ├── access.ts            # departments/designations + permissions endpoints
+│   ├── geo.ts               # geo search/places/countries/admin/features endpoints
+│   ├── destinations.ts      # curated destinations, workflow, categories, overview
+│   └── destination-imports.ts # GeoNames import management endpoints
 ├── components/
 │   ├── ui/                  # shadcn/ui components
 │   ├── supply/
@@ -72,12 +75,17 @@ src/
 │   │   ├── taxonomy-manager.tsx      # departments/designations CRUD page
 │   │   ├── name-edit-dialog.tsx      # rename dialog
 │   │   └── delete-confirm-dialog.tsx # delete confirmation dialog
+│   ├── destination/
+│   │   ├── destination-map.tsx        # Leaflet + OSM map, clustering, picker sync
+│   │   ├── place-detail-panel.tsx     # place detail, names, relations, mini map
+│   │   ├── create-destination-dialog.tsx # place search → destination workflow
+│   │   └── status-badges.tsx          # workflow/publication/import badges
 │   ├── auth/
 │   │   ├── google-sign-in-button.tsx # Google Identity Services button
 │   │   └── user-menu.tsx             # top-bar profile + sign out
 │   ├── phone-number-field.tsx # country code + national number input
 │   ├── app-layout.tsx       # Sidebar shell + top bar + Outlet
-│   ├── app-sidebar.tsx      # Sidebar navigation (Home, Supply subsections)
+│   ├── app-sidebar.tsx      # Sidebar navigation (Home, Supply, Destination, Users, Access Control)
 │   ├── mode-toggle.tsx      # Light / Dark / System menu
 │   ├── theme-context.ts     # Theme context + useTheme hook
 │   └── theme-provider.tsx   # Applies .dark/.light on <html>
@@ -295,11 +303,11 @@ components.json              # shadcn/ui configuration
 Vite only exposes variables prefixed with `VITE_` to browser code. Never put
 secrets in `.env` files.
 
-| Variable                | Default                 | Purpose                                     |
-| ----------------------- | ----------------------- | ------------------------------------------- |
-| `VITE_API_BASE_URL`     | `/api/v1`               | Browser-facing API base path                |
-| `VITE_PROXY_TARGET`     | `http://localhost:4000` | Backend origin used by the Vite dev proxy   |
-| `VITE_GOOGLE_CLIENT_ID` | —                       | Google OAuth Web client ID for SSO sign-in  |
+| Variable                | Default                 | Purpose                                    |
+| ----------------------- | ----------------------- | ------------------------------------------ |
+| `VITE_API_BASE_URL`     | `/api/v1`               | Browser-facing API base path               |
+| `VITE_PROXY_TARGET`     | `http://localhost:4000` | Backend origin used by the Vite dev proxy  |
+| `VITE_GOOGLE_CLIENT_ID` | —                       | Google OAuth Web client ID for SSO sign-in |
 
 ## Deployment (Vercel)
 
@@ -309,3 +317,20 @@ secrets in `.env` files.
 - Set `VITE_API_BASE_URL` (and any future `VITE_` variables) in Project
   Settings → Environment Variables; they are baked in at build time, so redeploy
   after changing them.
+
+## Destination module
+
+The sidebar includes a **Destination** section (Overview, Explore, All Places,
+My Destinations, Categories, Import Management) gated by the existing
+permission/RBAC UI. Explore and the destination create/edit workflow use
+Leaflet with OpenStreetMap tiles and marker clustering; no map API key is
+required. Optional tile provider overrides live in `.env.local`:
+
+```bash
+# VITE_MAP_TILE_URL=https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png
+# VITE_MAP_ATTRIBUTION=&copy; OpenStreetMap contributors
+```
+
+Destination pages use the existing API client (`Bearer` token, unified error
+handling), shadcn/ui components, light/dark theme, responsive layout, and the
+existing sidebar/layout shell.
