@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { createAmenity, createStay, updateStay, type StayPayload } from '@/api/stays'
 import { ApiError, errorMessage } from '@/api/client'
 import { PhoneNumberField } from '@/components/phone-number-field'
+import { DestinationSearchPicker } from '@/components/supply/destination-search-picker'
 import { isValidPhoneNumberParts } from '@/lib/phone'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -135,7 +136,6 @@ interface StayFormDialogProps {
   onOpenChange: (open: boolean) => void
   stay: Stay | null
   options: StayOptions
-  destinationOptions: string[]
   onSaved: (stay: Stay) => void
 }
 
@@ -144,7 +144,6 @@ export function StayFormDialog({
   onOpenChange,
   stay,
   options,
-  destinationOptions,
   onSaved,
 }: StayFormDialogProps) {
   const typeOptions = mergeOptionRefs(options.types, stay ? [stay.type] : [])
@@ -155,7 +154,13 @@ export function StayFormDialog({
   const roomOptionList = mergeOptionRefs(options.roomOptions, stay?.roomOptions ?? [])
 
   const [name, setName] = useState(stay?.name ?? '')
+  const [destinationId, setDestinationId] = useState<string | null>(
+    stay?.destinationId ?? null,
+  )
   const [destination, setDestination] = useState(stay?.destination ?? '')
+  const [locationId, setLocationId] = useState<string | null>(
+    stay?.locationId ?? null,
+  )
   const [location, setLocation] = useState(stay?.location ?? '')
   const [typeId, setTypeId] = useState(stay?.type.id ?? options.types[0]?.id ?? '')
   const [hotelCategoryId, setHotelCategoryId] = useState(
@@ -308,12 +313,12 @@ export function StayFormDialog({
       errors.name = 'Stay name must be 120 characters or fewer.'
     }
     if (!trimmedDestination) {
-      errors.destination = 'Enter a destination.'
-    } else if (trimmedDestination.length > 80) {
-      errors.destination = 'Destination must be 80 characters or fewer.'
+      errors.destination = 'Search and select a destination.'
+    } else if (trimmedDestination.length > 160) {
+      errors.destination = 'Destination must be 160 characters or fewer.'
     }
-    if (trimmedLocation.length > 120) {
-      errors.location = 'Location must be 120 characters or fewer.'
+    if (trimmedLocation.length > 160) {
+      errors.location = 'Location must be 160 characters or fewer.'
     }
     if (roomOptionIds.length === 0) {
       errors.roomOptions = 'Select at least one room option.'
@@ -344,7 +349,9 @@ export function StayFormDialog({
 
     const payload: StayPayload = {
       name: trimmedName,
+      destinationId,
       destination: trimmedDestination,
+      locationId,
       location: trimmedLocation,
       typeId,
       hotelCategoryId,
@@ -437,40 +444,40 @@ export function StayFormDialog({
 
               <div className="space-y-1.5">
                 <Label htmlFor="stay-destination">Destination</Label>
-                <Input
+                <DestinationSearchPicker
                   id="stay-destination"
-                  list="stay-destination-options"
                   value={destination}
-                  onChange={(event) => {
-                    setDestination(event.target.value)
+                  destinationId={destinationId}
+                  onChange={(selection) => {
+                    setDestinationId(selection?.id ?? null)
+                    setDestination(selection?.name ?? '')
                     clearFieldError('destination')
                   }}
-                  placeholder="e.g. Himachal"
-                  aria-invalid={Boolean(fieldErrors.destination) || undefined}
-                  aria-describedby={
+                  placeholder="Search and attach destination"
+                  invalid={Boolean(fieldErrors.destination)}
+                  ariaDescribedBy={
                     fieldErrors.destination ? 'stay-destination-error' : undefined
                   }
                 />
-                <datalist id="stay-destination-options">
-                  {destinationOptions.map((option) => (
-                    <option key={option} value={option} />
-                  ))}
-                </datalist>
                 <FieldError id="stay-destination-error" message={fieldErrors.destination} />
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="stay-location">Location</Label>
-                <Input
+                <DestinationSearchPicker
                   id="stay-location"
                   value={location}
-                  onChange={(event) => {
-                    setLocation(event.target.value)
+                  destinationId={locationId}
+                  onChange={(selection) => {
+                    setLocationId(selection?.id ?? null)
+                    setLocation(selection?.name ?? '')
                     clearFieldError('location')
                   }}
-                  placeholder="e.g. Kasauli"
-                  aria-invalid={Boolean(fieldErrors.location) || undefined}
-                  aria-describedby={fieldErrors.location ? 'stay-location-error' : undefined}
+                  placeholder="Search and attach location destination (optional)"
+                  invalid={Boolean(fieldErrors.location)}
+                  ariaDescribedBy={
+                    fieldErrors.location ? 'stay-location-error' : undefined
+                  }
                 />
                 <FieldError id="stay-location-error" message={fieldErrors.location} />
               </div>

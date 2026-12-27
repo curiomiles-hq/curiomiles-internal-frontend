@@ -384,7 +384,6 @@ export function StaysPage() {
           }}
           stay={dialog.mode === 'edit' ? dialog.stay : null}
           options={options}
-          destinationOptions={destinationOptions}
           onSaved={handleSaved}
         />
       ) : null}

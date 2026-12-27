@@ -2,6 +2,7 @@ import { Plus, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { ApiError, errorMessage } from '@/api/client'
+import { DestinationSearchPicker } from '@/components/supply/destination-search-picker'
 import {
   createActivity,
   updateActivity,
@@ -119,7 +120,6 @@ interface ActivityFormDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   activity: Activity | null
-  destinationOptions: string[]
   categoryOptions: SupplyOptionRef[]
   onSaved: (activity: Activity) => void
 }
@@ -128,7 +128,6 @@ export function ActivityFormDialog({
   open,
   onOpenChange,
   activity,
-  destinationOptions,
   categoryOptions,
   onSaved,
 }: ActivityFormDialogProps) {
@@ -138,11 +137,20 @@ export function ActivityFormDialog({
   )
 
   const [name, setName] = useState(activity?.name ?? '')
+  const [destinationId, setDestinationId] = useState<string | null>(
+    activity?.destinationId ?? null,
+  )
   const [destination, setDestination] = useState(activity?.destination ?? '')
   const [categoryId, setCategoryId] = useState(
     activity?.category.id ?? categoryList[0]?.id ?? '',
   )
+  const [startLocationId, setStartLocationId] = useState<string | null>(
+    activity?.startLocationId ?? null,
+  )
   const [startLocation, setStartLocation] = useState(activity?.startLocation ?? '')
+  const [endLocationId, setEndLocationId] = useState<string | null>(
+    activity?.endLocationId ?? null,
+  )
   const [endLocation, setEndLocation] = useState(activity?.endLocation ?? '')
   const [duration, setDuration] = useState(
     String(activity?.durationMinutes ?? 480),
@@ -191,22 +199,22 @@ export function ActivityFormDialog({
       errors.name = 'Activity name must be 120 characters or fewer.'
     }
     if (!trimmedDestination) {
-      errors.destination = 'Enter a destination.'
-    } else if (trimmedDestination.length > 80) {
-      errors.destination = 'Destination must be 80 characters or fewer.'
+      errors.destination = 'Search and select a destination.'
+    } else if (trimmedDestination.length > 160) {
+      errors.destination = 'Destination must be 160 characters or fewer.'
     }
     if (!categoryId) {
       errors.category = 'Choose an activity category.'
     }
     if (!trimmedStart) {
-      errors.startLocation = 'Enter a start location.'
-    } else if (trimmedStart.length > 120) {
-      errors.startLocation = 'Start location must be 120 characters or fewer.'
+      errors.startLocation = 'Search and select a start location destination.'
+    } else if (trimmedStart.length > 160) {
+      errors.startLocation = 'Start location must be 160 characters or fewer.'
     }
     if (!trimmedEnd) {
-      errors.endLocation = 'Enter an end location.'
-    } else if (trimmedEnd.length > 120) {
-      errors.endLocation = 'End location must be 120 characters or fewer.'
+      errors.endLocation = 'Search and select an end location destination.'
+    } else if (trimmedEnd.length > 160) {
+      errors.endLocation = 'End location must be 160 characters or fewer.'
     }
     if (trimmedDescription.length > 1000) {
       errors.description = 'Description must be 1000 characters or fewer.'
@@ -220,9 +228,12 @@ export function ActivityFormDialog({
 
     const payload: ActivityPayload = {
       name: trimmedName,
+      destinationId,
       destination: trimmedDestination,
       categoryId,
+      startLocationId,
       startLocation: trimmedStart,
+      endLocationId,
       endLocation: trimmedEnd,
       durationMinutes: Number(duration),
       description: trimmedDescription,
@@ -309,25 +320,21 @@ export function ActivityFormDialog({
 
               <div className="space-y-1.5">
                 <Label htmlFor="activity-destination">Destination</Label>
-                <Input
+                <DestinationSearchPicker
                   id="activity-destination"
-                  list="activity-destination-options"
                   value={destination}
-                  onChange={(event) => {
-                    setDestination(event.target.value)
+                  destinationId={destinationId}
+                  onChange={(selection) => {
+                    setDestinationId(selection?.id ?? null)
+                    setDestination(selection?.name ?? '')
                     clearFieldError('destination')
                   }}
-                  placeholder="e.g. Himachal"
-                  aria-invalid={Boolean(fieldErrors.destination) || undefined}
-                  aria-describedby={
+                  placeholder="Search and attach destination"
+                  invalid={Boolean(fieldErrors.destination)}
+                  ariaDescribedBy={
                     fieldErrors.destination ? 'activity-destination-error' : undefined
                   }
                 />
-                <datalist id="activity-destination-options">
-                  {destinationOptions.map((option) => (
-                    <option key={option} value={option} />
-                  ))}
-                </datalist>
                 <FieldError
                   id="activity-destination-error"
                   message={fieldErrors.destination}
@@ -369,16 +376,18 @@ export function ActivityFormDialog({
 
               <div className="space-y-1.5">
                 <Label htmlFor="activity-start-location">Start location</Label>
-                <Input
+                <DestinationSearchPicker
                   id="activity-start-location"
                   value={startLocation}
-                  onChange={(event) => {
-                    setStartLocation(event.target.value)
+                  destinationId={startLocationId}
+                  onChange={(selection) => {
+                    setStartLocationId(selection?.id ?? null)
+                    setStartLocation(selection?.name ?? '')
                     clearFieldError('startLocation')
                   }}
-                  placeholder="e.g. Mall Road, Kasauli"
-                  aria-invalid={Boolean(fieldErrors.startLocation) || undefined}
-                  aria-describedby={
+                  placeholder="Search and attach start location destination"
+                  invalid={Boolean(fieldErrors.startLocation)}
+                  ariaDescribedBy={
                     fieldErrors.startLocation ? 'activity-start-location-error' : undefined
                   }
                 />
@@ -390,16 +399,18 @@ export function ActivityFormDialog({
 
               <div className="space-y-1.5">
                 <Label htmlFor="activity-end-location">End location</Label>
-                <Input
+                <DestinationSearchPicker
                   id="activity-end-location"
                   value={endLocation}
-                  onChange={(event) => {
-                    setEndLocation(event.target.value)
+                  destinationId={endLocationId}
+                  onChange={(selection) => {
+                    setEndLocationId(selection?.id ?? null)
+                    setEndLocation(selection?.name ?? '')
                     clearFieldError('endLocation')
                   }}
-                  placeholder="e.g. Gilbert Trail, Kasauli"
-                  aria-invalid={Boolean(fieldErrors.endLocation) || undefined}
-                  aria-describedby={
+                  placeholder="Search and attach end location destination"
+                  invalid={Boolean(fieldErrors.endLocation)}
+                  ariaDescribedBy={
                     fieldErrors.endLocation ? 'activity-end-location-error' : undefined
                   }
                 />

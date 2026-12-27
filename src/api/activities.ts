@@ -3,9 +3,12 @@ import { apiRequest } from './client'
 
 export interface ActivityPayload {
   name: string
+  destinationId?: string | null
   destination: string
   categoryId: string
+  startLocationId?: string | null
   startLocation: string
+  endLocationId?: string | null
   endLocation: string
   durationMinutes: number
   description: string

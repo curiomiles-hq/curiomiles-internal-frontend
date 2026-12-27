@@ -15,7 +15,9 @@ export interface StayPhotoPayload {
 
 export interface StayPayload {
   name: string
+  destinationId?: string | null
   destination: string
+  locationId?: string | null
   location: string
   typeId: string
   hotelCategoryId: string

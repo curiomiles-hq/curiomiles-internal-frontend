@@ -16,9 +16,12 @@ export function activityDurationLabel(minutes: number): string {
 export interface Activity {
   id: string
   name: string
+  destinationId: string | null
   destination: string
   category: SupplyOptionRef
+  startLocationId: string | null
   startLocation: string
+  endLocationId: string | null
   endLocation: string
   durationMinutes: number
   description: string

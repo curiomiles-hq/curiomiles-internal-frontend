@@ -76,6 +76,7 @@ src/
 │   │   ├── name-edit-dialog.tsx      # rename dialog
 │   │   └── delete-confirm-dialog.tsx # delete confirmation dialog
 │   ├── destination/
+│   │   ├── destination-search-picker.tsx # searchable destination attachment picker
 │   │   ├── destination-map.tsx        # Leaflet + OSM map, clustering, picker sync
 │   │   ├── place-detail-panel.tsx     # place detail, names, relations, mini map
 │   │   ├── create-destination-dialog.tsx # place search → destination workflow

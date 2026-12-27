@@ -38,7 +38,9 @@ export interface StayPhoto {
 export interface Stay {
   id: string
   name: string
+  destinationId: string | null
   destination: string
+  locationId: string | null
   location: string
   type: StayOptionRef
   hotelCategory: StayOptionRef

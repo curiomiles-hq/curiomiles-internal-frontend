@@ -370,7 +370,6 @@ export function ActivitiesPage() {
             if (!open) setDialog(null)
           }}
           activity={dialog.mode === 'edit' ? dialog.activity : null}
-          destinationOptions={destinationOptions}
           categoryOptions={options.activityCategories}
           onSaved={handleSaved}
         />
