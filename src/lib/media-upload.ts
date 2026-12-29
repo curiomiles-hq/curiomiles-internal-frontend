@@ -63,7 +63,7 @@ export async function uploadMediaFile(
     throw new ApiError(
       0,
       'UPLOAD_NETWORK_ERROR',
-      'Could not upload the file to storage. Check your connection and try again.',
+      'Could not upload the file to storage. Check your connection or storage CORS settings and try again.',
     )
   }
   if (!response.ok) {
