@@ -2,6 +2,8 @@ import { Plus, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { ApiError, errorMessage } from '@/api/client'
+import type { MediaAsset } from '@/api/media'
+import { MediaPickerDialog } from '@/components/media/media-picker-dialog'
 import {
   createTransport,
   updateTransport,
@@ -156,6 +158,13 @@ export function TransportFormDialog({
       delete next[field]
       return next
     })
+  }
+
+  const selectPhoto = (assets: MediaAsset[]) => {
+    const asset = assets[0]
+    if (!asset) return
+    setPhotoUrl(asset.url)
+    clearFieldError('photo')
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -461,24 +470,13 @@ export function TransportFormDialog({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={mediaDialogOpen} onOpenChange={setMediaDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Media gallery</DialogTitle>
-            <DialogDescription>
-              The media gallery and uploads are coming with the media service. Once it is
-              ready, you will select or upload transport photos here.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button" variant="outline">
-                Close
-              </Button>
-            </DialogClose>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <MediaPickerDialog
+        open={mediaDialogOpen}
+        onOpenChange={setMediaDialogOpen}
+        onSelect={selectPhoto}
+        title="Choose transport photo"
+        description="Pick a folder and select an image, or upload a new image."
+      />
     </>
   )
 }

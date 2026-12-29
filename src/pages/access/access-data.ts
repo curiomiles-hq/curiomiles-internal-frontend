@@ -8,6 +8,7 @@ export const PERMISSION_KEYS = [
   'supply.transport',
   'supply.activities',
   'supply.options',
+  'media.manage',
   'destination.read',
   'destination.create',
   'destination.update',

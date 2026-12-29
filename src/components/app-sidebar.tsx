@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Compass,
   House,
+  Images,
   LayoutDashboard,
   Map,
   MapPin,
@@ -142,6 +143,7 @@ export function AppSidebar() {
   const { can } = useAuth()
   const { isMobile, setOpen } = useSidebar()
   const isHome = pathname === '/'
+  const canViewMedia = can('media.manage')
   const canViewUsers = can('users.view')
   const visibleSupplyItems = supplyItems.filter((item) => can(item.permission))
   const visibleDestinationItems = destinationItems.filter((item) =>
@@ -288,6 +290,21 @@ export function AppSidebar() {
                     </CollapsibleContent>
                   </SidebarMenuItem>
                 </Collapsible>
+              ) : null}
+
+              {canViewMedia ? (
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname.startsWith('/media')}
+                    tooltip="Media"
+                  >
+                    <NavLink to="/media">
+                      <Images />
+                      <span>Media</span>
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
               ) : null}
 
               {canViewUsers ? (

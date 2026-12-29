@@ -17,6 +17,7 @@ import { DestinationImportsPage } from '@/pages/destination/imports-page'
 import { MyDestinationsPage } from '@/pages/destination/my-destinations-page'
 import { DestinationOverviewPage } from '@/pages/destination/overview-page'
 import { DestinationPlacesPage } from '@/pages/destination/places-page'
+import { MediaPage } from '@/pages/media/media-page'
 import { ActivitiesPage } from '@/pages/supply/activities-page'
 import { StaysPage } from '@/pages/supply/stays-page'
 import { SupplyOptionsPage } from '@/pages/supply/supply-options-page'
@@ -115,6 +116,14 @@ export default function App() {
             element={
               <RequirePermission permission="destination.import.manage">
                 <DestinationImportsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="media"
+            element={
+              <RequirePermission permission="media.manage">
+                <MediaPage />
               </RequirePermission>
             }
           />

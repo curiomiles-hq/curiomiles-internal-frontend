@@ -51,7 +51,8 @@ src/
 │   ├── access.ts            # departments/designations + permissions endpoints
 │   ├── geo.ts               # geo search/places/countries/admin/features endpoints
 │   ├── destinations.ts      # curated destinations, workflow, categories, overview
-│   └── destination-imports.ts # GeoNames import management endpoints
+│   ├── destination-imports.ts # GeoNames import management endpoints
+│   └── media.ts             # media folders, image list/upload/delete endpoints
 ├── components/
 │   ├── ui/                  # shadcn/ui components
 │   ├── supply/
@@ -81,12 +82,18 @@ src/
 │   │   ├── place-detail-panel.tsx     # place detail, names, relations, mini map
 │   │   ├── create-destination-dialog.tsx # place search → destination workflow
 │   │   └── status-badges.tsx          # workflow/publication/import badges
+│   ├── media/
+│   │   ├── media-edit-dialog.tsx      # edit existing media metadata
+│   │   ├── media-folder-dialog.tsx    # create/rename media folders
+│   │   ├── media-picker-dialog.tsx    # shared folder/image picker
+│   │   ├── media-tag-input.tsx        # tag chips + existing tag suggestions
+│   │   └── media-upload-dialog.tsx    # upload metadata form (title, alt, destination, tags, source)
 │   ├── auth/
 │   │   ├── google-sign-in-button.tsx # Google Identity Services button
 │   │   └── user-menu.tsx             # top-bar profile + sign out
 │   ├── phone-number-field.tsx # country code + national number input
 │   ├── app-layout.tsx       # Sidebar shell + top bar + Outlet
-│   ├── app-sidebar.tsx      # Sidebar navigation (Home, Supply, Destination, Users, Access Control)
+│   ├── app-sidebar.tsx      # Sidebar navigation (Home, Supply, Destination, Media, Users, Access Control)
 │   ├── mode-toggle.tsx      # Light / Dark / System menu
 │   ├── theme-context.ts     # Theme context + useTheme hook
 │   └── theme-provider.tsx   # Applies .dark/.light on <html>
@@ -98,6 +105,8 @@ src/
 │   └── use-mobile.ts        # Sidebar mobile breakpoint hook
 ├── lib/
 │   ├── phone.ts             # libphonenumber-js country/phone helpers
+│   ├── image-upload.ts      # resize/convert images to WebP before upload
+│   ├── media-upload.ts      # direct S3 presign+PUT or multipart upload helper
 │   └── utils.ts             # cn() helper
 ├── pages/
 │   ├── home-page.tsx
@@ -116,6 +125,8 @@ src/
 │       ├── supply-options-page.tsx # Supply option tabs + add/edit/delete
 │       ├── supply-option-data.ts  # option categories, tabs, DTO types
 │       └── supply-placeholder-page.tsx
+│   ├── media/
+│   │   └── media-page.tsx         # Media tab: folders, upload grid, copy S3 link
 │   ├── users/
 │   │   ├── users-page.tsx         # Users listing, filters, pagination
 │   │   ├── user-data.ts           # user DTO types
@@ -213,10 +224,10 @@ components.json              # shadcn/ui configuration
   `POST /api/v1/supply/stays/amenities` and are stored in MongoDB.
 - **Edit** on each stay card opens the same dialog prefilled
   (`PATCH /api/v1/supply/stays/:id`).
-- Photos: **Add photo** opens a media-gallery/upload placeholder dialog; the
-  media service will supply photo selection later. Destination and location are
-  plain inputs today and will become selects once the destination management
-  system exists.
+- Photos: **Add photo** opens the shared media picker dialog to choose existing
+  images from a folder or upload new images with metadata; each added stay photo
+  has a tag selector. Destination and location are searchable destination
+  pickers.
 - Data is stored in MongoDB (`supply_stays` + `supply_options`); the frontend
   has no sample data. Seed local data with the backend's
   `npm run seed:stays-sample`.
@@ -233,8 +244,8 @@ components.json              # shadcn/ui configuration
   `{ id, name }`.
 - **Edit** on each transport card opens the same dialog prefilled
   (`PATCH /api/v1/supply/transports/:id`).
-- Photos: **Add photo** opens a media-gallery/upload placeholder dialog; the
-  media service will supply photo selection later.
+- Photos: **Add photo** opens the shared media picker dialog to choose an
+  existing image or upload a new one.
 - Data is stored in MongoDB (`supply_transports`); seed local data with the
   backend's `npm run seed:transports-sample`.
 
@@ -252,10 +263,44 @@ components.json              # shadcn/ui configuration
   resolved to `{ id, name }` in responses.
 - **Edit** on each activity card opens the same dialog prefilled
   (`PATCH /api/v1/supply/activities/:id`).
-- Photos: **Add photo** opens a media-gallery/upload placeholder dialog; the
-  media service will supply photo selection later.
+- Photos: **Add photo** opens the shared media picker dialog to choose existing
+  images from a folder or upload new ones.
 - Data is stored in MongoDB (`supply_activities`); seed local data with the
   backend's `npm run seed:activities-sample`.
+
+## Media
+
+- The sidebar includes a top-level **Media** tab (`/media`) gated by the
+  `media.manage` permission.
+- Users can create, rename, and delete folders; upload images
+  (JPEG/PNG/WebP/GIF) and videos (MP4/WebM/MOV); filter the folder view by
+  **All / Images / Videos**; search by title/alt/file name; delete media items;
+  and copy each item's S3 link. The backend detects image vs video automatically
+  from file bytes. Deleting a folder removes its media from storage. Raster
+  images are resized/converted to WebP (max edge 2000 px) in the browser before
+  upload; videos upload unchanged.
+- Uploading opens the shared `MediaUploadDialog`: each file needs a **Title**
+  and optional **Alt text**, plus shared **Destination** (search picker backed
+  by the destination service), **Tags** (type manually or pick existing tag
+  suggestions; duplicates merge case-insensitively), and **Source**
+  (`Internal` / `Vendor`). The dialog shows per-file errors and retries failed
+  files without re-uploading successful ones.
+- Uploads use presigned direct-to-S3 `PUT`s when `GET /api/v1/media/config`
+  reports `directUpload: true` (S3-backed deployments, including large videos),
+  and the backend multipart endpoint when local storage is active.
+- The shared `MediaPickerDialog` is used wherever images are selected: stays
+  (multiple, with per-photo tag select), activities (multiple), transports
+  (single), and destination images (multiple). It lists folders, searches and
+  selects images, opens the upload dialog for new images, and creates a folder
+  inline when none exists.
+- Media cards use a fixed-size 4:3 preview with uniform card height so every
+  image and video lines up in the grid. Clicking a preview or its S3 link opens
+  the media in a new browser tab; the copy button copies the S3 link instead.
+  Each card has an edit button (`PATCH /api/v1/media/assets/:id`) that opens a
+  dialog to change title, alt text, destination, tags, and source.
+- All media calls use `/api/v1/media/*`; links returned in local development
+  point to the backend local media driver, and production links point to the
+  configured S3 bucket/CDN.
 
 ## Supply — Supply Options
 

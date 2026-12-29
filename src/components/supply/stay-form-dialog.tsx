@@ -3,11 +3,12 @@ import { useEffect, useState, type FormEvent } from 'react'
 
 import { createAmenity, createStay, updateStay, type StayPayload } from '@/api/stays'
 import { ApiError, errorMessage } from '@/api/client'
+import type { MediaAsset } from '@/api/media'
+import { MediaPickerDialog } from '@/components/media/media-picker-dialog'
 import { PhoneNumberField } from '@/components/phone-number-field'
 import { DestinationSearchPicker } from '@/components/supply/destination-search-picker'
 import { isValidPhoneNumberParts } from '@/lib/phone'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -29,7 +30,9 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
+  PHOTO_TAGS,
   STAY_STATUSES,
+  type PhotoTag,
   type Stay,
   type StayOptionRef,
   type StayOptions,
@@ -292,6 +295,26 @@ export function StayFormDialog({
 
   const removePhoto = (index: number) => {
     setPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))
+  }
+
+  const addPhotos = (assets: MediaAsset[]) => {
+    setPhotos((current) => {
+      const existingUrls = new Set(current.map((photo) => photo.url))
+      const additions = assets
+        .filter((asset) => !existingUrls.has(asset.url))
+        .map((asset) => ({
+          url: asset.url,
+          tag: 'Other' as PhotoTag,
+          alt: (asset.alt || asset.title || asset.fileName).slice(0, 160),
+        }))
+      return [...current, ...additions]
+    })
+  }
+
+  const updatePhotoTag = (index: number, tag: PhotoTag) => {
+    setPhotos((current) =>
+      current.map((photo, photoIndex) => (photoIndex === index ? { ...photo, tag } : photo)),
+    )
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -696,9 +719,6 @@ export function StayFormDialog({
                           loading="lazy"
                           className="aspect-[4/3] w-full object-cover"
                         />
-                        <Badge variant="secondary" className="absolute top-1.5 left-1.5">
-                          {photo.tag}
-                        </Badge>
                         <Button
                           type="button"
                           variant="destructive"
@@ -709,6 +729,29 @@ export function StayFormDialog({
                         >
                           <X />
                         </Button>
+                        <div className="absolute inset-x-1.5 bottom-1.5">
+                          <Select
+                            value={photo.tag}
+                            onValueChange={(value) =>
+                              updatePhotoTag(index, value as PhotoTag)
+                            }
+                          >
+                            <SelectTrigger
+                              size="sm"
+                              aria-label={`Photo tag for photo ${index + 1}`}
+                              className="h-6 w-full bg-background/90 px-2 text-xs backdrop-blur"
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {PHOTO_TAGS.map((tag) => (
+                                <SelectItem key={tag} value={tag}>
+                                  {tag}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -772,24 +815,14 @@ export function StayFormDialog({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={mediaDialogOpen} onOpenChange={setMediaDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Media gallery</DialogTitle>
-            <DialogDescription>
-              The media gallery and uploads are coming with the media service. Once it is
-              ready, you will select or upload stay photos here and tag them.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button" variant="outline">
-                Close
-              </Button>
-            </DialogClose>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <MediaPickerDialog
+        open={mediaDialogOpen}
+        onOpenChange={setMediaDialogOpen}
+        onSelect={addPhotos}
+        multiple
+        title="Choose stay photos"
+        description="Pick a folder and select images, or upload new images. You can tag each photo after adding it."
+      />
     </>
   )
 }

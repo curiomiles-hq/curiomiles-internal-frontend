@@ -2,6 +2,8 @@ import { Plus, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { ApiError, errorMessage } from '@/api/client'
+import type { MediaAsset } from '@/api/media'
+import { MediaPickerDialog } from '@/components/media/media-picker-dialog'
 import { DestinationSearchPicker } from '@/components/supply/destination-search-picker'
 import {
   createActivity,
@@ -179,6 +181,17 @@ export function ActivityFormDialog({
 
   const removePhoto = (index: number) => {
     setPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))
+  }
+
+  const addPhotos = (assets: MediaAsset[]) => {
+    setPhotos((current) => {
+      const existingUrls = new Set(current)
+      return [
+        ...current,
+        ...assets.map((asset) => asset.url).filter((url) => !existingUrls.has(url)),
+      ]
+    })
+    clearFieldError('photos')
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -543,24 +556,14 @@ export function ActivityFormDialog({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={mediaDialogOpen} onOpenChange={setMediaDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Media gallery</DialogTitle>
-            <DialogDescription>
-              The media gallery and uploads are coming with the media service. Once it is
-              ready, you will select or upload activity photos here.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button" variant="outline">
-                Close
-              </Button>
-            </DialogClose>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <MediaPickerDialog
+        open={mediaDialogOpen}
+        onOpenChange={setMediaDialogOpen}
+        onSelect={addPhotos}
+        multiple
+        title="Choose activity photos"
+        description="Pick a folder and select images, or upload new images."
+      />
     </>
   )
 }

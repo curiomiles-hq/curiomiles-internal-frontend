@@ -10,7 +10,9 @@ import {
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 
 import { errorMessage } from '@/api/client'
+import type { MediaAsset } from '@/api/media'
 import { listCountries, searchGeo } from '@/api/geo'
+import { MediaPickerDialog } from '@/components/media/media-picker-dialog'
 import {
   createDestination,
   searchDestinations,
@@ -121,9 +123,8 @@ export function CreateDestinationDialog({
     'geonames' | 'internal' | 'external'
   >('internal')
   const [externalReference, setExternalReference] = useState('')
-  const [imageUrl, setImageUrl] = useState('')
-  const [imageAlt, setImageAlt] = useState('')
   const [images, setImages] = useState<Array<{ url: string; alt: string }>>([])
+  const [mediaPickerOpen, setMediaPickerOpen] = useState(false)
   const [highlightsText, setHighlightsText] = useState('')
   const [bestTimeToVisit, setBestTimeToVisit] = useState('')
   const [notes, setNotes] = useState('')
@@ -161,8 +162,7 @@ export function CreateDestinationDialog({
     setPlaceSearchError(null)
     setSelectedPlace(null)
     setCreatingInternalPlace(false)
-    setImageUrl('')
-    setImageAlt('')
+    setMediaPickerOpen(false)
     if (destination) {
       setStep(2)
       setName(destination.name)
@@ -335,23 +335,18 @@ export function CreateDestinationDialog({
     setStep(1)
   }
 
-  const handleAddImage = () => {
-    const url = imageUrl.trim()
-    if (!/^https?:\/\/.+/i.test(url)) {
-      setFieldErrors((current) => ({
-        ...current,
-        image: 'Enter a valid image URL.',
-      }))
-      return
-    }
-    setImages((current) => [...current, { url, alt: imageAlt.trim() }])
-    setImageUrl('')
-    setImageAlt('')
-    setFieldErrors((current) => {
-      const next = { ...current }
-      delete next.image
-      return next
+  const addImages = (assets: MediaAsset[]) => {
+    setImages((current) => {
+      const existingUrls = new Set(current.map((image) => image.url))
+      const additions = assets
+        .filter((asset) => !existingUrls.has(asset.url))
+        .map((asset) => ({
+          url: asset.url,
+          alt: (asset.alt || asset.title || asset.fileName).slice(0, 160),
+        }))
+      return [...current, ...additions]
     })
+    clearFieldError('image')
   }
 
   const clearFieldError = (field: string) => {
@@ -460,7 +455,8 @@ export function CreateDestinationDialog({
     : null
 
   return (
-    <Dialog
+    <>
+      <Dialog
       open={open}
       onOpenChange={(nextOpen) => {
         if (!saving) onOpenChange(nextOpen)
@@ -980,28 +976,17 @@ export function CreateDestinationDialog({
               <h3 className="text-sm font-semibold">Additional information</h3>
               <div className="space-y-2">
                 <Label>Images</Label>
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <Input
-                    placeholder="https://example.com/photo.jpg"
-                    value={imageUrl}
-                    onChange={(event) => {
-                      setImageUrl(event.target.value)
-                      clearFieldError('image')
-                    }}
-                  />
-                  <Input
-                    placeholder="Alt text (optional)"
-                    value={imageAlt}
-                    onChange={(event) => setImageAlt(event.target.value)}
-                    className="sm:max-w-56"
-                  />
+                <p className="text-xs text-muted-foreground">
+                  Choose images from the media gallery or upload new images.
+                </p>
+                <div>
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={handleAddImage}
+                    onClick={() => setMediaPickerOpen(true)}
                   >
                     <ImagePlus />
-                    Add image
+                    Choose images
                   </Button>
                 </div>
                 {fieldErrors.image ? (
@@ -1010,15 +995,18 @@ export function CreateDestinationDialog({
                   </p>
                 ) : null}
                 {images.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                     {images.map((image, index) => (
-                      <span
+                      <div
                         key={`${image.url}-${index}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs"
+                        className="relative aspect-[4/3] overflow-hidden rounded-lg border bg-muted"
                       >
-                        <span className="max-w-56 truncate">
-                          {image.alt || image.url}
-                        </span>
+                        <img
+                          src={image.url}
+                          alt={image.alt || 'Destination image'}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
                         <button
                           type="button"
                           aria-label="Remove image"
@@ -1029,11 +1017,11 @@ export function CreateDestinationDialog({
                               ),
                             )
                           }
-                          className="text-muted-foreground hover:text-destructive"
+                          className="absolute top-1 right-1 grid size-6 place-items-center rounded-md bg-destructive/90 text-white hover:bg-destructive"
                         >
                           <Trash2 className="size-3.5" />
                         </button>
-                      </span>
+                      </div>
                     ))}
                   </div>
                 ) : null}
@@ -1219,6 +1207,16 @@ export function CreateDestinationDialog({
           </form>
         )}
       </DialogContent>
-    </Dialog>
+      </Dialog>
+
+      <MediaPickerDialog
+        open={mediaPickerOpen}
+        onOpenChange={setMediaPickerOpen}
+        onSelect={addImages}
+        multiple
+        title="Choose destination images"
+        description="Pick a folder and select images, or upload new images."
+      />
+    </>
   )
 }
