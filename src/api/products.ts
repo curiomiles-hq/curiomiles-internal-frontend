@@ -3,6 +3,8 @@ import type {
   ProductListMeta,
   ProductListParams,
   ProductOption,
+  ProductInclusionExclusionFaqPayload,
+  ProductItineraryPayload,
   ProductPackage,
   ProductPayload,
 } from '@/pages/products/product-data'
@@ -85,6 +87,28 @@ export async function updateProductPackages(
   const response = await apiRequest<DataEnvelope<Product>>(
     `/products/${encodeURIComponent(id)}/packages`,
     { method: 'PUT', body: { packages } },
+  )
+  return response.data
+}
+
+export async function updateProductItinerary(
+  id: string,
+  itinerary: ProductItineraryPayload,
+): Promise<Product> {
+  const response = await apiRequest<DataEnvelope<Product>>(
+    `/products/${encodeURIComponent(id)}/itinerary`,
+    { method: 'PUT', body: itinerary },
+  )
+  return response.data
+}
+
+export async function updateProductInclusionExclusionFaq(
+  id: string,
+  payload: ProductInclusionExclusionFaqPayload,
+): Promise<Product> {
+  const response = await apiRequest<DataEnvelope<Product>>(
+    `/products/${encodeURIComponent(id)}/inclusion-exclusion-faq`,
+    { method: 'PUT', body: payload },
   )
   return response.data
 }

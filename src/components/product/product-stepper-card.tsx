@@ -9,20 +9,24 @@ import {
 } from '@/pages/products/product-data'
 
 interface ProductStepperCardProps {
-  currentStep: 1 | 2
+  currentStep: 1 | 2 | 3 | 4
   productId?: string
   lifecycle: ProductLifecycle
+  onNavigate?: (step: 1 | 2 | 3 | 4) => void
 }
 
 const STEPS = [
   { step: 1, title: 'Product Details' },
   { step: 2, title: 'Packages' },
+  { step: 3, title: 'Itinerary' },
+  { step: 4, title: 'Inclusion / Exclusion / FAQ' },
 ] as const
 
 export function ProductStepperCard({
   currentStep,
   productId,
   lifecycle,
+  onNavigate,
 }: ProductStepperCardProps) {
   return (
     <Card>
@@ -30,7 +34,7 @@ export function ProductStepperCard({
         <ol className="flex flex-wrap items-center gap-4" aria-label="Product creation steps">
           {STEPS.map((item, index) => {
             const isCurrent = item.step === currentStep
-            const isReachable = Boolean(productId)
+            const isReachable = Boolean(productId) || Boolean(onNavigate)
             const content = (
               <>
                 <span
@@ -60,14 +64,25 @@ export function ProductStepperCard({
             )
             return (
               <li key={item.step} className="flex items-center gap-4">
-                {!isCurrent && productId ? (
+                {!isCurrent && (productId || onNavigate) ? (
                   <Link
                     to={
-                      item.step === 1
-                        ? `/products/${productId}/edit`
-                        : `/products/${productId}/packages`
+                      productId
+                        ? item.step === 1
+                          ? `/products/${productId}/edit`
+                          : item.step === 2
+                            ? `/products/${productId}/packages`
+                            : item.step === 3
+                              ? `/products/${productId}/itinerary`
+                              : `/products/${productId}/inclusion-exclusion-faq`
+                        : '#'
                     }
                     className="flex items-center gap-2.5 rounded-md hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={(event) => {
+                      if (!onNavigate) return
+                      event.preventDefault()
+                      onNavigate(item.step)
+                    }}
                   >
                     {content}
                   </Link>

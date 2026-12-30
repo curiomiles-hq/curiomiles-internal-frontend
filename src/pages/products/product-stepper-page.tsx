@@ -8,7 +8,7 @@ import {
   Star,
   Trash2,
 } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { ApiError, errorMessage } from '@/api/client'
@@ -28,6 +28,10 @@ import {
 } from '@/components/product/destination-multi-picker'
 import { EventActivityPicker } from '@/components/product/event-activity-picker'
 import { ProductOptionsDialog } from '@/components/product/product-options-dialog'
+import {
+  ProductDraftStatus,
+  type DraftSaveState,
+} from '@/components/product/product-draft-status'
 import { ProductStepperCard } from '@/components/product/product-stepper-card'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -44,6 +48,12 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import {
+  clearProductDraft,
+  productDraftKey,
+  readProductDraft,
+  writeProductDraft,
+} from '@/lib/product-draft'
 import { cn } from '@/lib/utils'
 import type { SupplyOptionRef } from '@/pages/supply/supply-option-data'
 import {
@@ -160,6 +170,60 @@ function formFromProduct(product: Product): FormState {
       categoryId: rating.categoryId,
       stars: rating.stars,
     })),
+  }
+}
+
+function normalizeDetailsDraft(value: unknown): FormState | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const source = value as Record<string, unknown>
+  if (
+    typeof source.title !== 'string' ||
+    typeof source.slug !== 'string' ||
+    !Array.isArray(source.destinations) ||
+    !Array.isArray(source.audienceIds) ||
+    !Array.isArray(source.themeIds) ||
+    !Array.isArray(source.activityRatings)
+  ) {
+    return null
+  }
+  const base = createEmptyForm()
+  const operatedBy = source.operatedBy
+  const visibility = source.visibility
+  const productType = source.productType
+  return {
+    ...base,
+    title: source.title,
+    slug: source.slug,
+    operatedBy:
+      operatedBy === 'in_house' || operatedBy === 'partner' || operatedBy === 'dmc'
+        ? operatedBy
+        : '',
+    dmcName: typeof source.dmcName === 'string' ? source.dmcName : '',
+    productLink: typeof source.productLink === 'string' ? source.productLink : '',
+    visibility:
+      visibility === 'public' || visibility === 'internal' ? visibility : '',
+    productCode: typeof source.productCode === 'string' ? source.productCode : '',
+    productType:
+      productType === 'community' || productType === 'customised' ? productType : '',
+    destinations: source.destinations as DestinationSelection[],
+    primaryDestinationId:
+      typeof source.primaryDestinationId === 'string' ? source.primaryDestinationId : null,
+    startPoint: typeof source.startPoint === 'string' ? source.startPoint : '',
+    endPoint: typeof source.endPoint === 'string' ? source.endPoint : '',
+    minAge: typeof source.minAge === 'string' ? source.minAge : '',
+    maxAge: typeof source.maxAge === 'string' ? source.maxAge : '',
+    minGroupSize: typeof source.minGroupSize === 'string' ? source.minGroupSize : '',
+    maxGroupSize: typeof source.maxGroupSize === 'string' ? source.maxGroupSize : '',
+    womenOnly: Boolean(source.womenOnly),
+    eventActivityId: typeof source.eventActivityId === 'string' ? source.eventActivityId : '',
+    eventActivityName:
+      typeof source.eventActivityName === 'string' ? source.eventActivityName : '',
+    audienceIds: source.audienceIds as string[],
+    themeIds: source.themeIds as string[],
+    metaTitle: typeof source.metaTitle === 'string' ? source.metaTitle : '',
+    metaDescription: typeof source.metaDescription === 'string' ? source.metaDescription : '',
+    vibeTitle: typeof source.vibeTitle === 'string' ? source.vibeTitle : DEFAULT_VIBE_TITLE,
+    activityRatings: source.activityRatings as RatingRow[],
   }
 }
 
@@ -368,6 +432,20 @@ export function ProductStepperPage() {
   const [saving, setSaving] = useState(false)
   const [publishing, setPublishing] = useState(false)
   const [optionsOpen, setOptionsOpen] = useState(false)
+  const [dirty, setDirty] = useState(false)
+  const [saveState, setSaveState] = useState<DraftSaveState>('idle')
+  const [saveErrorDetail, setSaveErrorDetail] = useState<string | null>(null)
+
+  const formRef = useRef(form)
+  const lastSavedSignatureRef = useRef('')
+  const draftLoadedRef = useRef(false)
+  const saveTimerRef = useRef<number | null>(null)
+  const saveQueueRef = useRef<Promise<Product | null>>(Promise.resolve(null))
+  const pendingNoticeRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    formRef.current = form
+  }, [form])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -400,17 +478,32 @@ export function ProductStepperPage() {
   }, [referenceRevision])
 
   useEffect(() => {
+    draftLoadedRef.current = false
     if (!id) {
+      const baseForm = createEmptyForm()
+      const draft = readProductDraft<FormState>(productDraftKey('new', 'details'))
+      const restored = normalizeDetailsDraft(draft)
       setProduct(null)
       setLifecycle('draft')
-      setForm(createEmptyForm())
-      setSlugTouched(false)
+      setForm(restored ?? baseForm)
+      lastSavedSignatureRef.current = JSON.stringify(baseForm)
+      setSlugTouched(Boolean(restored))
       setProductLoading(false)
       setLoadError(null)
       setFieldErrors({})
       setFormError(null)
       setActionError(null)
-      setSavedNotice(null)
+      setSaveErrorDetail(null)
+      if (restored) {
+        setDirty(true)
+        setSaveState('local')
+        setSavedNotice('Restored unsaved product changes.')
+      } else {
+        setDirty(false)
+        setSaveState('idle')
+        setSavedNotice(null)
+      }
+      draftLoadedRef.current = true
       return
     }
     const controller = new AbortController()
@@ -422,10 +515,28 @@ export function ProductStepperPage() {
         if (cancelled) return
         setProduct(loaded)
         setLifecycle(loaded.lifecycle)
-        setForm(formFromProduct(loaded))
-        setSlugTouched(true)
+        const baseForm = formFromProduct(loaded)
+        const draft = readProductDraft<FormState>(productDraftKey(id, 'details'))
+        const restored = normalizeDetailsDraft(draft)
+        lastSavedSignatureRef.current = JSON.stringify(baseForm)
+        if (restored) {
+          setForm(restored)
+          setSlugTouched(true)
+          setDirty(true)
+          setSaveState('local')
+          setSavedNotice('Restored unsaved product changes.')
+        } else {
+          setForm(baseForm)
+          setSlugTouched(true)
+          setDirty(false)
+          setSaveState('idle')
+          setSavedNotice(pendingNoticeRef.current)
+          pendingNoticeRef.current = null
+        }
         setFieldErrors({})
         setFormError(null)
+        setSaveErrorDetail(null)
+        draftLoadedRef.current = true
       })
       .catch((loadFailure: unknown) => {
         if (cancelled) return
@@ -440,6 +551,24 @@ export function ProductStepperPage() {
       controller.abort()
     }
   }, [id])
+
+  useEffect(() => {
+    if (!draftLoadedRef.current) return
+    const signature = JSON.stringify(form)
+    if (signature === lastSavedSignatureRef.current) {
+      if (dirty) {
+        setDirty(false)
+        clearProductDraft(productDraftKey(id ?? 'new', 'details'))
+        setSaveState(id ? 'saved' : 'idle')
+      }
+      return
+    }
+    setDirty(true)
+    setSavedNotice(null)
+    setFormError(null)
+    setActionError(null)
+    setSaveState((current) => (current === 'saving' ? current : 'local'))
+  }, [form, id, dirty])
 
   const patchForm = (patch: Partial<FormState>) => {
     setForm((current) => ({ ...current, ...patch }))
@@ -514,63 +643,135 @@ export function ProductStepperPage() {
     setThemes(nextThemes)
   }
 
-  const saveProduct = async (): Promise<Product | null> => {
-    setActionError(null)
-    setSavedNotice(null)
-    const errors = validateForm(form)
-    setFieldErrors(errors)
+  const performSave = async (options: { silent: boolean }): Promise<Product | null> => {
+    const snapshot = formRef.current
+    const errors = validateForm(snapshot)
     if (Object.keys(errors).length > 0) {
-      setFormError('Please fix the highlighted fields before saving.')
+      if (!options.silent) {
+        setFieldErrors(errors)
+        setFormError('Please fix the highlighted fields before saving.')
+      }
+      setSaveState('local')
       return null
     }
-    setFormError(null)
-    setSaving(true)
+    if (!id && options.silent) return null
+    if (!options.silent) {
+      setActionError(null)
+      setSavedNotice(null)
+      setFormError(null)
+      setSaving(true)
+    }
+    setSaveState('saving')
+    setSaveErrorDetail(null)
     try {
-      const payload = buildPayload(form)
-      const saved = id
-        ? await updateProduct(id, payload)
-        : await createProduct(payload)
+      const payload = buildPayload(snapshot)
+      const saved = id ? await updateProduct(id, payload) : await createProduct(payload)
       setProduct(saved)
       setLifecycle(saved.lifecycle)
       setSlugTouched(true)
-      setSavedNotice(id ? 'Product changes saved.' : 'Product saved as draft.')
-      if (!id) {
-        navigate(`/products/${saved.id}/edit`, { replace: true })
+      const snapshotSignature = JSON.stringify(snapshot)
+      lastSavedSignatureRef.current = snapshotSignature
+      if (JSON.stringify(formRef.current) === snapshotSignature) {
+        setDirty(false)
+        setSaveState('saved')
+        clearProductDraft(productDraftKey(id ?? 'new', 'details'))
+      } else {
+        setDirty(true)
+        setSaveState('local')
       }
+      if (!id) {
+        clearProductDraft(productDraftKey('new', 'details'))
+        pendingNoticeRef.current = 'Product saved as draft.'
+        setSavedNotice('Product saved as draft.')
+        navigate(`/products/${saved.id}/edit`, { replace: true })
+      } else if (!options.silent) {
+        setSavedNotice('Product changes saved.')
+      }
+      if (!options.silent) setFieldErrors({})
       return saved
     } catch (saveFailure) {
       if (saveFailure instanceof ApiError) {
         const field = SERVER_ERROR_FIELDS[saveFailure.code]
-        if (field) {
+        if (field && !options.silent) {
           setFieldErrors({ [field]: saveFailure.message })
         }
       }
-      setFormError(errorMessage(saveFailure))
+      if (!options.silent) setFormError(errorMessage(saveFailure))
+      setSaveState('error')
+      setSaveErrorDetail(errorMessage(saveFailure))
       return null
     } finally {
-      setSaving(false)
+      if (!options.silent) setSaving(false)
     }
+  }
+
+  const queueSave = (options: { silent: boolean }): Promise<Product | null> => {
+    const next = saveQueueRef.current.then(
+      () => performSave(options),
+      () => performSave(options),
+    )
+    saveQueueRef.current = next
+    return next
+  }
+
+  useEffect(() => {
+    if (!draftLoadedRef.current || !dirty) return
+    writeProductDraft(productDraftKey(id ?? 'new', 'details'), form)
+    if (!id) return
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current)
+    }
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null
+      void queueSave({ silent: true })
+    }, 1000)
+    return () => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current)
+        saveTimerRef.current = null
+      }
+    }
+  }, [form, dirty, id])
+
+  const leaveTo = async (path: string) => {
+    if (dirty) writeProductDraft(productDraftKey(id ?? 'new', 'details'), formRef.current)
+    if (id) {
+      const errors = validateForm(formRef.current)
+      if (Object.keys(errors).length === 0) {
+        await queueSave({ silent: true })
+      }
+    }
+    navigate(path)
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    await saveProduct()
+    await queueSave({ silent: false })
   }
 
-  const handleGoToPackages = async () => {
-    const saved = await saveProduct()
+  const handleGoToStep = async (step: 2 | 3 | 4) => {
+    pendingNoticeRef.current = null
+    const saved = await queueSave({ silent: false })
     if (saved) {
-      navigate(`/products/${saved.id}/packages`)
+      const pathSegment =
+        step === 2 ? 'packages' : step === 3 ? 'itinerary' : 'inclusion-exclusion-faq'
+      navigate(`/products/${saved.id}/${pathSegment}`)
     }
   }
 
+  const handleGoToPackages = async () => {
+    await handleGoToStep(2)
+  }
+
   const handlePublish = async () => {
-    if (!product) return
-    setPublishing(true)
+    if (!product || !id) return
     setActionError(null)
     setSavedNotice(null)
+    const saved = await queueSave({ silent: false })
+    if (!saved) return
+    setPublishing(true)
     try {
-      const updated = await publishProduct(product.id)
+      const updated = await publishProduct(saved.id)
       setProduct(updated)
       setLifecycle(updated.lifecycle)
       setSavedNotice('Product published.')
@@ -620,7 +821,13 @@ export function ProductStepperPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <Button variant="ghost" size="sm" asChild className="-ml-2">
-            <Link to="/products">
+            <Link
+              to="/products"
+              onClick={(event) => {
+                event.preventDefault()
+                void leaveTo('/products')
+              }}
+            >
               <ArrowLeft />
               Back to Products
             </Link>
@@ -634,23 +841,40 @@ export function ProductStepperPage() {
               : 'Start with Product Details. New products stay in Draft until published.'}
           </p>
         </div>
-        {product && lifecycle === 'draft' ? (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handlePublish}
-            disabled={publishing || saving}
-          >
-            <Send />
-            {publishing ? 'Publishing...' : 'Publish product'}
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-3">
+          <ProductDraftStatus state={saveState} errorMessage={saveErrorDetail} />
+          {product && lifecycle === 'draft' ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handlePublish}
+              disabled={publishing || saving}
+            >
+              <Send />
+              {publishing ? 'Publishing...' : 'Publish product'}
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       <ProductStepperCard
         currentStep={1}
         productId={id ?? product?.id}
         lifecycle={lifecycle}
+        onNavigate={(step) => {
+          if (step === 1) return
+          if (!id) {
+            void handleGoToStep(step)
+            return
+          }
+          void leaveTo(
+            step === 2
+              ? `/products/${id}/packages`
+              : step === 3
+                ? `/products/${id}/itinerary`
+                : `/products/${id}/inclusion-exclusion-faq`,
+          )
+        }}
       />
 
       {referenceError ? (
@@ -1480,7 +1704,15 @@ export function ProductStepperPage() {
 
         <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 rounded-xl border bg-background/95 p-3 shadow-sm backdrop-blur">
           <Button type="button" variant="outline" asChild>
-            <Link to="/products">Cancel</Link>
+            <Link
+              to="/products"
+              onClick={(event) => {
+                event.preventDefault()
+                void leaveTo('/products')
+              }}
+            >
+              Cancel
+            </Link>
           </Button>
           <Button type="submit" variant="outline" disabled={saving || publishing}>
             {saving ? 'Saving...' : isEdit ? 'Save changes' : 'Save product'}

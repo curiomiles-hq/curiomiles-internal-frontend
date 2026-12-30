@@ -173,8 +173,9 @@ components.json              # shadcn/ui configuration
   - Activities — `/supply/activities`
   - Supply Options — `/supply/options`
 - **Product** — `/products` (gated by `product.manage`; includes Add a
-  Product at `/products/new`, Edit at `/products/:id/edit`, and Packages at
-  `/products/:id/packages`).
+  Product at `/products/new`, Edit at `/products/:id/edit`, Packages at
+  `/products/:id/packages`, Itinerary at `/products/:id/itinerary`, and
+  Inclusion / Exclusion / FAQ at `/products/:id/inclusion-exclusion-faq`).
 - **Media** — `/media` (gated by `media.manage`).
 - **Access Control** links (each filtered by permission):
   - Departments — `/access/departments`
@@ -357,8 +358,8 @@ components.json              # shadcn/ui configuration
     use **Add Category** (plus refresh/link to Supply Options when permitted).
   - Stepper footer has **Save product** / **Save changes** plus **Next:
     Packages**, which saves Step 1 and continues to Step 2; the header stepper
-    shows Step 1 Product Details and Step 2 Packages (Step 2 becomes clickable
-    once the product exists).
+    shows all four steps (Product Details → Packages → Itinerary → Inclusion /
+    Exclusion / FAQ), with later steps clickable once the product exists.
   - **Step 2: Packages** (`/products/:id/packages`) manages the product's
     package tiers. Budget, Standard, and Premium are shown as selectable
     checkbox cards with a persistent **Backend tier** badge; selecting a tier
@@ -369,11 +370,71 @@ components.json              # shadcn/ui configuration
     calls `PUT /api/v1/products/:id/packages` and returns tiers in canonical
     order. Product cards show the configured package labels with canonical
     mapping and include a **Packages** action; publishing is rejected until at
-    least one tier is saved.
-  - Creating saves a Draft (then switches to the edit URL); editing saves while
-    preserving Published lifecycle; once saved as Draft, **Publish product**
-    moves it to Published. Client and server validation are surfaced inline and
-    in alerts.
+    least one tier is saved. Step 2 offers **Next: Itinerary** (saves packages
+    and continues).
+  - **Step 3: Itinerary** (`/products/:id/itinerary`) builds one shared
+    day-wise itinerary used across tiers. First choose **How does this trip
+    start and end?** (Starts on Day 1; Starts on Day 1 with an end day; Starts
+    with an overnight journey with an end day; Starts with an overnight
+    journey) and the number of numbered days; the shared skeleton generates
+    Start Day / End Day entries where selected. Each day card has Day Title,
+    an overnight field labelled **Overnight In** for numbered days or
+    **Journey Ends In** for Start Day / End Day, Description, and tabs for the
+    product's package tiers (defaulting to Budget/Standard/Premium labels, or
+    their website display names, while the backend tier stays canonical).
+    **Overnight In** (numbered days) / **Journey Ends In** (Start Day / End
+    Day) is a destination dropdown listing only the destinations selected on
+    the product's Product Details screen.
+  - Each day/tier tab shows the package display name with **Complete /
+    Incomplete** status and a contextual line (`Overnight in …`, `Travelling
+    tonight · no stay needed`, or `Journey ends today`). The planner uses one
+    ordered row list mixing stays, transfers, activities, notes, and meals —
+    every row has drag-and-drop + up/down reorder and a remove button.
+  - Quick-add toolbar: **+ Stay** opens the Stays popup (added stays list +
+    Add Stay opening a Supply stay picker; multiple stays allowed); **+
+    Transfer** opens the Add Transfer dialog (Start/End Destination from the
+    Destination service, Start/End Name, Mode Airways/Waterways/Railways/
+    Roadways); **+ Activity** opens a searchable multi-select Supply activity
+    dialog; **+ Meals** adds an inline Meals row with Breakfast/Lunch/Dinner
+    checkboxes (disabled once meals row exists); **+ Note** adds a note.
+    Rows have **Change** for stays/activities/notes and **Edit** for transfers
+    (prefilled dialogs). Stays show name plus resolved star rating/type/
+    location, activities show name plus duration and a **Leisure activity**
+    toggle (default off; turn on when the customer does the activity on their
+    own — shows a Leisure badge), transfers show route + mode + resolved
+    destinations, and all item types reorder together.
+  - Copy controls on each tier: **Copy day from [other tier]** and **Copy all
+    days from [other tier]** copy that tier's item content into the current
+    tier/day or across all days. **Save itinerary** calls
+    `PUT /api/v1/products/:id/itinerary`, preserving unified item order per
+    day and tier, and **Next: Inclusion / Exclusion / FAQ** saves and continues.
+  - **Step 4: Inclusion / Exclusion / FAQ**
+    (`/products/:id/inclusion-exclusion-faq`) has package tier tabs using the
+    website display names (canonical Budget/Standard/Premium in the backend)
+    and three sections: **Inclusions**, **Exclusions**, and **Frequently Asked
+    Questions**. Inclusions and Exclusions each provide a **Same inclusions /
+    exclusions for all packages** toggle plus an ordered entries list
+    (**Add Inclusion/Exclusion**, inline edit dialog, up/down reorder, remove)
+    and an ordered **Special Notes** list with heading + summary (**Add Special
+    Note**, edit, reorder, remove). FAQs provide a **Same FAQ for all tiers**
+    toggle and an ordered question + answer list (**Add FAQ**, edit, reorder,
+    remove). Turning a shared toggle on mirrors the active tier's content (or
+    the first non-empty tier) to all three tiers immediately; turning it off
+    leaves identical content independently editable per tier. **Back to
+    Itinerary** and **Save Inclusion / Exclusion / FAQ** call
+    `PUT /api/v1/products/:id/inclusion-exclusion-faq`.
+  - **Draft persistence & autosave**: Step 1 creates/updates the Draft product
+    in MongoDB when saving or continuing (including clicking Step 2 from a
+    valid new product); each step autosaves valid changes with a debounce
+    (Step 1 ~1s, Packages ~0.7s, Itinerary ~1s, Inclusion / Exclusion / FAQ ~1s)
+    and serializes saves so newer edits are never overwritten. Valid state is flushed before switching
+    stepper steps/back links; invalid or pending edits are written to
+    per-tab `sessionStorage` (`curiomiles:product-draft:<productId|new>:<details|packages|itinerary|inclusion-exclusion-faq>`)
+    and restored when returning, clearing after a confirmed backend save. A
+    status indicator shows Saving draft / Draft saved / Unsaved changes kept
+    locally / Draft save failed. Existing edits autosave; once saved as Draft,
+    **Publish product** moves it to Published. Client and server validation are
+    surfaced inline and in alerts.
 
 ## Supply — Supply Options
 

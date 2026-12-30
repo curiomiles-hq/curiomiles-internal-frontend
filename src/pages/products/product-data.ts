@@ -78,6 +78,210 @@ export const PRODUCT_TYPE_OPTIONS: Array<{ value: ProductType; label: string }> 
   { value: 'customised', label: PRODUCT_TYPE_LABELS.customised },
 ]
 
+export const PRODUCT_ITINERARY_START_END_TYPES = [
+  'starts_day_1',
+  'starts_day_1_end_day',
+  'overnight_start_end_day',
+  'overnight_start',
+] as const
+export type ProductItineraryStartEndType =
+  (typeof PRODUCT_ITINERARY_START_END_TYPES)[number]
+
+export const PRODUCT_ITINERARY_START_END_OPTIONS: Array<{
+  value: ProductItineraryStartEndType
+  label: string
+}> = [
+  { value: 'starts_day_1', label: 'Starts on Day 1' },
+  { value: 'starts_day_1_end_day', label: 'Starts on Day 1, with an end day' },
+  {
+    value: 'overnight_start_end_day',
+    label: 'Starts with an overnight journey, with an end day',
+  },
+  { value: 'overnight_start', label: 'Starts with an overnight journey' },
+]
+
+export const PRODUCT_TRANSFER_MODES = [
+  'airways',
+  'waterways',
+  'railways',
+  'roadways',
+] as const
+export type ProductTransferMode = (typeof PRODUCT_TRANSFER_MODES)[number]
+
+export const PRODUCT_TRANSFER_MODE_OPTIONS: Array<{
+  value: ProductTransferMode
+  label: string
+}> = [
+  { value: 'airways', label: 'Airways' },
+  { value: 'waterways', label: 'Waterways' },
+  { value: 'railways', label: 'Railways' },
+  { value: 'roadways', label: 'Roadways' },
+]
+
+export const PRODUCT_MEAL_TYPES = ['breakfast', 'lunch', 'dinner'] as const
+export type ProductMealType = (typeof PRODUCT_MEAL_TYPES)[number]
+
+export const PRODUCT_MEAL_OPTIONS: Array<{ value: ProductMealType; label: string }> = [
+  { value: 'breakfast', label: 'Breakfast' },
+  { value: 'lunch', label: 'Lunch' },
+  { value: 'dinner', label: 'Dinner' },
+]
+
+export type ProductItineraryDayKind = 'start' | 'day' | 'end'
+
+export interface ProductItineraryStayItem {
+  type: 'stay'
+  stayId: string
+  name: string
+  destination: string
+  location: string
+  starRating: number
+  typeName: string
+}
+
+export interface ProductItineraryTransferItem {
+  type: 'transfer'
+  startDestinationId: string
+  startDestinationName: string
+  startName: string
+  endDestinationId: string
+  endDestinationName: string
+  endName: string
+  mode: ProductTransferMode
+}
+
+export interface ProductItineraryActivityItem {
+  type: 'activity'
+  activityId: string
+  leisure: boolean
+  name: string
+  destination: string
+  categoryName: string
+  durationMinutes: number
+}
+
+export interface ProductItineraryNoteItem {
+  type: 'note'
+  note: string
+}
+
+export interface ProductItineraryMealsItem {
+  type: 'meals'
+  meals: ProductMealType[]
+}
+
+export type ProductItineraryItem =
+  | ProductItineraryStayItem
+  | ProductItineraryTransferItem
+  | ProductItineraryActivityItem
+  | ProductItineraryNoteItem
+  | ProductItineraryMealsItem
+
+export interface ProductItineraryTierContent {
+  items: ProductItineraryItem[]
+}
+
+export interface ProductItineraryDay {
+  key: string
+  kind: ProductItineraryDayKind
+  dayNumber: number | null
+  title: string
+  overnightDestinationId: string | null
+  overnightDestinationName: string | null
+  description: string
+  tiers: Record<ProductPackageTier, ProductItineraryTierContent>
+}
+
+export interface ProductItinerary {
+  startEndType: ProductItineraryStartEndType
+  days: ProductItineraryDay[]
+}
+
+export type ProductItineraryItemPayload =
+  | { type: 'stay'; stayId: string }
+  | {
+      type: 'transfer'
+      startDestinationId: string
+      startName: string
+      endDestinationId: string
+      endName: string
+      mode: ProductTransferMode
+    }
+  | { type: 'activity'; activityId: string; leisure: boolean }
+  | { type: 'note'; note: string }
+  | { type: 'meals'; meals: ProductMealType[] }
+
+export interface ProductItineraryTierPayload {
+  items: ProductItineraryItemPayload[]
+}
+
+export interface ProductItineraryDayPayload {
+  kind: ProductItineraryDayKind
+  dayNumber: number | null
+  title: string
+  overnightDestinationId: string | null
+  description: string
+  tiers: Record<ProductPackageTier, ProductItineraryTierPayload>
+}
+
+export interface ProductItineraryPayload {
+  startEndType: ProductItineraryStartEndType
+  days: ProductItineraryDayPayload[]
+}
+
+export function itineraryTimelinePreview(
+  type: ProductItineraryStartEndType,
+  regularDays: number,
+): string {
+  const count = Math.max(1, regularDays)
+  const dayTokens =
+    count <= 4
+      ? Array.from({ length: count }, (_, index) => `Day ${index + 1}`)
+      : ['Day 1', 'Day 2', '…', `Day ${count}`]
+  const parts: string[] = []
+  if (type === 'overnight_start' || type === 'overnight_start_end_day') {
+    parts.push('Start Day')
+  }
+  parts.push(...dayTokens)
+  if (type === 'starts_day_1_end_day' || type === 'overnight_start_end_day') {
+    parts.push('End Day')
+  }
+  return parts.join(' → ')
+}
+
+export interface ProductSpecialNote {
+  heading: string
+  summary: string
+}
+
+export interface ProductInclusionContent {
+  items: string[]
+  specialNotes: ProductSpecialNote[]
+}
+
+export interface ProductInclusionSection {
+  sameForAll: boolean
+  tiers: Record<ProductPackageTier, ProductInclusionContent>
+}
+
+export interface ProductFaqItem {
+  question: string
+  answer: string
+}
+
+export interface ProductFaqSection {
+  sameForAll: boolean
+  tiers: Record<ProductPackageTier, ProductFaqItem[]>
+}
+
+export interface ProductInclusionExclusionFaq {
+  inclusions: ProductInclusionSection
+  exclusions: ProductInclusionSection
+  faqs: ProductFaqSection
+}
+
+export type ProductInclusionExclusionFaqPayload = ProductInclusionExclusionFaq
+
 export interface ProductOption {
   id: string
   name: string
@@ -134,6 +338,8 @@ export interface Product {
   metaDescription: string
   vibeTitle: string
   packages: ProductPackage[]
+  itinerary: ProductItinerary | null
+  inclusionExclusionFaq: ProductInclusionExclusionFaq | null
   activityRatings: ProductActivityRating[]
   createdBy: string
   updatedBy: string

@@ -1,9 +1,13 @@
 import { ArrowLeft, RefreshCw } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { ApiError, errorMessage } from '@/api/client'
 import { getProduct, updateProductPackages } from '@/api/products'
+import {
+  ProductDraftStatus,
+  type DraftSaveState,
+} from '@/components/product/product-draft-status'
 import { ProductStepperCard } from '@/components/product/product-stepper-card'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -13,6 +17,12 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  clearProductDraft,
+  productDraftKey,
+  readProductDraft,
+  writeProductDraft,
+} from '@/lib/product-draft'
 import { cn } from '@/lib/utils'
 import {
   PRODUCT_PACKAGE_TIERS,
@@ -72,6 +82,7 @@ function validatePackagesForm(form: PackagesForm): {
 
 export function ProductPackagesPage() {
   const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
   const [product, setProduct] = useState<Product | null>(null)
   const [form, setForm] = useState<PackagesForm>(() => createEmptyPackagesForm())
   const [lifecycle, setLifecycle] = useState<ProductLifecycle>('draft')
@@ -82,6 +93,23 @@ export function ProductPackagesPage() {
   const [savedNotice, setSavedNotice] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [reloadToken, setReloadToken] = useState(0)
+  const [dirty, setDirty] = useState(false)
+  const [saveState, setSaveState] = useState<DraftSaveState>('idle')
+  const [saveErrorDetail, setSaveErrorDetail] = useState<string | null>(null)
+
+  const formRef = useRef(form)
+  const editVersionRef = useRef(0)
+  const draftLoadedRef = useRef(false)
+  const saveTimerRef = useRef<number | null>(null)
+  const saveQueueRef = useRef<Promise<boolean>>(Promise.resolve(true))
+
+  useEffect(() => {
+    formRef.current = form
+  }, [form])
+
+  useEffect(() => {
+    editVersionRef.current += 1
+  }, [form])
 
   useEffect(() => {
     if (!id) {
@@ -91,6 +119,7 @@ export function ProductPackagesPage() {
     }
     const controller = new AbortController()
     let cancelled = false
+    draftLoadedRef.current = false
     setLoading(true)
     setLoadError(null)
     getProduct(id, controller.signal)
@@ -98,10 +127,33 @@ export function ProductPackagesPage() {
         if (cancelled) return
         setProduct(loaded)
         setLifecycle(loaded.lifecycle)
-        setForm(packagesFormFromProduct(loaded))
+        const baseForm = packagesFormFromProduct(loaded)
+        const draft = readProductDraft<PackagesForm>(productDraftKey(id, 'packages'))
+        const validDraft =
+          draft &&
+          typeof draft === 'object' &&
+          PRODUCT_PACKAGE_TIERS.every(
+            (tier) =>
+              draft[tier] &&
+              typeof draft[tier].enabled === 'boolean' &&
+              typeof draft[tier].displayName === 'string',
+          )
+        if (validDraft) {
+          setForm(draft)
+          draftLoadedRef.current = true
+          setDirty(true)
+          setSaveState('local')
+          setSavedNotice('Restored unsaved package changes.')
+        } else {
+          setForm(baseForm)
+          draftLoadedRef.current = true
+          setDirty(false)
+          setSaveState('idle')
+          setSavedNotice(null)
+        }
         setFieldErrors({})
         setFormError(null)
-        setSavedNotice(null)
+        setSaveErrorDetail(null)
       })
       .catch((loadFailure: unknown) => {
         if (cancelled) return
@@ -117,9 +169,11 @@ export function ProductPackagesPage() {
     }
   }, [id, reloadToken])
 
-  const clearFeedback = () => {
+  const markDirty = () => {
+    setDirty(true)
     setSavedNotice(null)
     setFormError(null)
+    setSaveState((current) => (current === 'saving' ? current : 'local'))
   }
 
   const toggleTier = (tier: ProductPackageTier, enabled: boolean) => {
@@ -133,7 +187,7 @@ export function ProductPackagesPage() {
             : PRODUCT_PACKAGE_TIER_LABELS[tier],
       },
     }))
-    clearFeedback()
+    markDirty()
     setFieldErrors((current) => {
       const next = { ...current }
       delete next[tier]
@@ -147,7 +201,7 @@ export function ProductPackagesPage() {
       ...current,
       [tier]: { ...current[tier], displayName },
     }))
-    clearFeedback()
+    markDirty()
     setFieldErrors((current) => {
       const next = { ...current }
       delete next[tier]
@@ -156,35 +210,103 @@ export function ProductPackagesPage() {
     })
   }
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (!id) return
-    setSavedNotice(null)
-    setFormError(null)
-    const { errors, packages } = validatePackagesForm(form)
+  const performSave = async (options: { silent: boolean }): Promise<boolean> => {
+    if (!id) return false
+    const snapshot = formRef.current
+    const versionAtStart = editVersionRef.current
+    const { errors, packages } = validatePackagesForm(snapshot)
     setFieldErrors(errors)
     if (Object.keys(errors).length > 0) {
-      setFormError(errors.packages ?? 'Please fix the highlighted fields before saving.')
-      return
+      if (!options.silent) {
+        setFormError(errors.packages ?? 'Please fix the highlighted fields before saving.')
+      }
+      setSaveState('local')
+      return false
     }
-    setSaving(true)
+    setSaveState('saving')
+    setSaveErrorDetail(null)
+    if (!options.silent) setSaving(true)
     try {
       const updated = await updateProductPackages(id, packages)
       setProduct(updated)
       setLifecycle(updated.lifecycle)
-      setForm(packagesFormFromProduct(updated))
-      setFieldErrors({})
-      setSavedNotice('Packages saved.')
+      if (editVersionRef.current === versionAtStart) {
+        setDirty(false)
+        clearProductDraft(productDraftKey(id, 'packages'))
+        setSaveState('saved')
+      } else {
+        setSaveState('local')
+      }
+      if (!options.silent) {
+        setFormError(null)
+        setSavedNotice('Packages saved.')
+      }
+      return true
     } catch (saveFailure) {
       if (
         saveFailure instanceof ApiError &&
-        saveFailure.code === 'PRODUCT_PACKAGES_REQUIRED'
+        saveFailure.code === 'PRODUCT_PACKAGES_REQUIRED' &&
+        !options.silent
       ) {
         setFieldErrors({ packages: saveFailure.message })
       }
-      setFormError(errorMessage(saveFailure))
+      if (!options.silent) setFormError(errorMessage(saveFailure))
+      setSaveState('error')
+      setSaveErrorDetail(errorMessage(saveFailure))
+      return false
     } finally {
-      setSaving(false)
+      if (!options.silent) setSaving(false)
+    }
+  }
+
+  const queueSave = (options: { silent: boolean }): Promise<boolean> => {
+    const next = saveQueueRef.current.then(
+      () => performSave(options),
+      () => performSave(options),
+    )
+    saveQueueRef.current = next
+    return next
+  }
+
+  useEffect(() => {
+    if (!draftLoadedRef.current || !id || !dirty) return
+    writeProductDraft(productDraftKey(id, 'packages'), form)
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current)
+    }
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null
+      void queueSave({ silent: true })
+    }, 700)
+    return () => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current)
+        saveTimerRef.current = null
+      }
+    }
+  }, [form, dirty, id])
+
+  const leaveTo = async (path: string) => {
+    if (id) {
+      if (dirty) writeProductDraft(productDraftKey(id, 'packages'), formRef.current)
+      const { errors } = validatePackagesForm(formRef.current)
+      if (Object.keys(errors).length === 0) {
+        await queueSave({ silent: true })
+      }
+    }
+    navigate(path)
+  }
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    await queueSave({ silent: false })
+  }
+
+  const handleGoToItinerary = async () => {
+    if (!id) return
+    const saved = await queueSave({ silent: false })
+    if (saved) {
+      navigate(`/products/${id}/itinerary`)
     }
   }
 
@@ -235,22 +357,49 @@ export function ProductPackagesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <Button variant="ghost" size="sm" asChild className="-ml-2">
-          <Link to="/products">
-            <ArrowLeft />
-            Back to Products
-          </Link>
-        </Button>
-        <h1 className="text-2xl font-semibold tracking-tight">Packages</h1>
-        <p className="text-sm text-muted-foreground">
-          {product
-            ? `Configure the package tiers for ${product.title}.`
-            : 'Configure the package tiers for this product.'}
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-1">
+          <Button variant="ghost" size="sm" asChild className="-ml-2">
+            <Link
+              to="/products"
+              onClick={(event) => {
+                event.preventDefault()
+                void leaveTo('/products')
+              }}
+            >
+              <ArrowLeft />
+              Back to Products
+            </Link>
+          </Button>
+          <h1 className="text-2xl font-semibold tracking-tight">Packages</h1>
+          <p className="text-sm text-muted-foreground">
+            {product
+              ? `Configure the package tiers for ${product.title}.`
+              : 'Configure the package tiers for this product.'}
+          </p>
+        </div>
+        <ProductDraftStatus
+          state={saveState}
+          errorMessage={saveErrorDetail}
+          className="sm:pt-1"
+        />
       </div>
 
-      <ProductStepperCard currentStep={2} productId={id} lifecycle={lifecycle} />
+      <ProductStepperCard
+        currentStep={2}
+        productId={id}
+        lifecycle={lifecycle}
+        onNavigate={(step) => {
+          if (!id || step === 2) return
+          void leaveTo(
+            step === 1
+              ? `/products/${id}/edit`
+              : step === 3
+                ? `/products/${id}/itinerary`
+                : `/products/${id}/inclusion-exclusion-faq`,
+          )
+        }}
+      />
 
       {formError ? (
         <Alert variant="destructive">
@@ -367,10 +516,21 @@ export function ProductPackagesPage() {
 
         <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 rounded-xl border bg-background/95 p-3 shadow-sm backdrop-blur">
           <Button type="button" variant="outline" asChild>
-            <Link to={`/products/${id}/edit`}>Back to Product Details</Link>
+            <Link
+              to={`/products/${id}/edit`}
+              onClick={(event) => {
+                event.preventDefault()
+                void leaveTo(`/products/${id}/edit`)
+              }}
+            >
+              Back to Product Details
+            </Link>
           </Button>
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" variant="outline" disabled={saving}>
             {saving ? 'Saving...' : 'Save packages'}
+          </Button>
+          <Button type="button" onClick={handleGoToItinerary} disabled={saving}>
+            {saving ? 'Saving...' : 'Next: Itinerary'}
           </Button>
         </div>
       </form>
