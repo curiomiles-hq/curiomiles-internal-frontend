@@ -1,4 +1,4 @@
-import { Layers, Pencil, Plus, RefreshCw, Search, Send, Settings2 } from 'lucide-react'
+import { Eye, Pencil, Plus, RefreshCw, Search, Send, Settings2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -68,10 +68,6 @@ function packageSummary(product: Product): string {
       return pkg.displayName === canonical ? canonical : `${pkg.displayName} (${canonical})`
     })
     .join(', ')
-}
-
-function joinNames(items: Array<{ name: string }>): string {
-  return items.length > 0 ? items.map((item) => item.name).join(', ') : '—'
 }
 
 export function ProductsPage() {
@@ -315,11 +311,13 @@ export function ProductsPage() {
       ) : null}
 
       {loading ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }, (_, index) => (
-            <Skeleton key={index} className="h-64 w-full rounded-xl" />
-          ))}
-        </div>
+        <Card>
+          <CardContent className="space-y-3 p-4">
+            {Array.from({ length: 5 }, (_, index) => (
+              <Skeleton key={index} className="h-24 w-full rounded-lg" />
+            ))}
+          </CardContent>
+        </Card>
       ) : error ? null : products.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
@@ -351,111 +349,107 @@ export function ProductsPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {products.map((product) => {
-            const destinations = destinationSummary(product)
-            return (
-              <Card key={product.id} className="flex flex-col">
-                <CardContent className="flex flex-1 flex-col gap-3 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 space-y-0.5">
-                      <h2 className="truncate text-base font-semibold" title={product.title}>
+        <Card>
+          <div className="hidden border-b bg-muted/40 px-4 py-2.5 text-xs font-medium tracking-wide text-muted-foreground uppercase lg:grid lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,0.9fr)_17rem] lg:gap-4">
+            <span>Product</span>
+            <span>Destinations</span>
+            <span>Packages</span>
+            <span>Updated</span>
+            <span className="text-right">Actions</span>
+          </div>
+          <ul aria-label="Product list" className="divide-y">
+            {products.map((product) => {
+              const destinations = destinationSummary(product)
+              return (
+                <li
+                  key={product.id}
+                  className="grid gap-3 px-4 py-4 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,0.9fr)_17rem] lg:items-center lg:gap-4"
+                >
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        to={`/products/${product.id}/view`}
+                        className="truncate text-sm font-semibold hover:underline"
+                        title={product.title}
+                      >
                         {product.title}
-                      </h2>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {product.productCode} · curiomiles.com/trip/{product.slug}
-                      </p>
+                      </Link>
+                      <Badge
+                        variant={product.lifecycle === 'published' ? 'default' : 'secondary'}
+                        className="shrink-0"
+                      >
+                        {LIFECYCLE_LABELS[product.lifecycle]}
+                      </Badge>
+                      {product.womenOnly ? (
+                        <Badge variant="secondary" className="shrink-0">
+                          Women only
+                        </Badge>
+                      ) : null}
                     </div>
-                    <Badge
-                      variant={product.lifecycle === 'published' ? 'default' : 'secondary'}
-                      className="shrink-0"
-                    >
-                      {LIFECYCLE_LABELS[product.lifecycle]}
-                    </Badge>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {product.productCode} · curiomiles.com/trip/{product.slug}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      <Badge variant="outline">{PRODUCT_TYPE_LABELS[product.productType]}</Badge>
+                      <Badge variant="outline">
+                        {DEPARTURE_MODE_LABELS[product.departureMode]}
+                      </Badge>
+                      <Badge variant="secondary">
+                        {OPERATED_BY_LABELS[product.operatedBy]}
+                      </Badge>
+                      <Badge variant="outline">{VISIBILITY_LABELS[product.visibility]}</Badge>
+                    </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5">
-                    <Badge variant="outline">{PRODUCT_TYPE_LABELS[product.productType]}</Badge>
-                    <Badge variant="outline">
-                      {DEPARTURE_MODE_LABELS[product.departureMode]}
-                    </Badge>
-                    <Badge variant="secondary">
-                      {OPERATED_BY_LABELS[product.operatedBy]}
-                    </Badge>
-                    <Badge variant="outline">{VISIBILITY_LABELS[product.visibility]}</Badge>
-                    {product.womenOnly ? (
-                      <Badge variant="secondary">Women only</Badge>
+                  <div className="min-w-0 space-y-1 text-sm">
+                    <p className="text-xs text-muted-foreground lg:hidden">Destinations</p>
+                    <p className="truncate font-medium" title={destinations.full}>
+                      {destinations.short}
+                    </p>
+                    <p
+                      className="truncate text-xs text-muted-foreground"
+                      title={`${product.startPoint || '—'} → ${product.endPoint || '—'}`}
+                    >
+                      {product.startPoint || '—'} → {product.endPoint || '—'}
+                    </p>
+                  </div>
+
+                  <div className="min-w-0 space-y-1 text-sm">
+                    <p className="text-xs text-muted-foreground lg:hidden">Packages</p>
+                    <p className="truncate font-medium" title={packageSummary(product)}>
+                      {packageSummary(product)}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {product.minAge}–{product.maxAge} yrs · {product.minGroupSize}–
+                      {product.maxGroupSize} pax
+                    </p>
+                  </div>
+
+                  <div className="min-w-0 space-y-1 text-sm">
+                    <p className="text-xs text-muted-foreground lg:hidden">Updated</p>
+                    <p>{formatProductDate(product.updatedAt)}</p>
+                    {product.lifecycle === 'published' && product.publishedAt ? (
+                      <p className="text-xs text-muted-foreground">
+                        Published {formatProductDate(product.publishedAt)}
+                      </p>
                     ) : null}
                   </div>
 
-                  <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
-                    <div className="min-w-0">
-                      <dt className="text-muted-foreground">Destinations</dt>
-                      <dd className="truncate font-medium" title={destinations.full}>
-                        {destinations.short}
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="text-muted-foreground">Age · Group size</dt>
-                      <dd className="font-medium">
-                        {product.minAge}–{product.maxAge} yrs · {product.minGroupSize}–
-                        {product.maxGroupSize} pax
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="text-muted-foreground">Who it's for</dt>
-                      <dd className="truncate" title={joinNames(product.audiences)}>
-                        {joinNames(product.audiences)}
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="text-muted-foreground">Themes</dt>
-                      <dd className="truncate" title={joinNames(product.themes)}>
-                        {joinNames(product.themes)}
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="text-muted-foreground">Event</dt>
-                      <dd className="truncate" title={product.eventActivityName ?? undefined}>
-                        {product.eventActivityName ?? '—'}
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="text-muted-foreground">Start · End</dt>
-                      <dd className="truncate" title={`${product.startPoint || '—'} → ${product.endPoint || '—'}`}>
-                        {product.startPoint || '—'} → {product.endPoint || '—'}
-                      </dd>
-                    </div>
-                    <div className="col-span-2 min-w-0">
-                      <dt className="text-muted-foreground">Packages</dt>
-                      <dd className="truncate" title={packageSummary(product)}>
-                        {packageSummary(product)}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  <p className="mt-auto text-[11px] text-muted-foreground">
-                    Updated {formatProductDate(product.updatedAt)}
-                    {product.lifecycle === 'published' && product.publishedAt
-                      ? ` · Published ${formatProductDate(product.publishedAt)}`
-                      : ''}
-                  </p>
-
-                  <div className="flex flex-wrap items-center gap-2 border-t pt-3">
-                    <Button asChild variant="outline" size="sm" className="flex-1">
+                  <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                    <Button asChild variant="outline" size="sm">
+                      <Link to={`/products/${product.id}/view`}>
+                        <Eye />
+                        View
+                      </Link>
+                    </Button>
+                    <Button asChild variant="outline" size="sm">
                       <Link to={`/products/${product.id}/edit`}>
                         <Pencil />
                         Edit
                       </Link>
                     </Button>
-                    <Button asChild variant="outline" size="sm" className="flex-1">
-                      <Link to={`/products/${product.id}/packages`}>
-                        <Layers />
-                        Packages
-                      </Link>
-                    </Button>
                     {product.lifecycle === 'draft' ? (
-                      <Button asChild size="sm" className="flex-1">
+                      <Button asChild size="sm">
                         <Link to={`/products/${product.id}/publish`}>
                           <Send />
                           Publish
@@ -463,11 +457,11 @@ export function ProductsPage() {
                       </Button>
                     ) : null}
                   </div>
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
+                </li>
+              )
+            })}
+          </ul>
+        </Card>
       )}
 
       {meta && meta.total > 0 && !loading ? (

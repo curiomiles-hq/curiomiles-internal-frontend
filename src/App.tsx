@@ -24,6 +24,7 @@ import { ProductMediaPage } from '@/pages/products/product-media-page'
 import { ProductPublishPage } from '@/pages/products/product-publish-page'
 import { ProductPackagesPage } from '@/pages/products/product-packages-page'
 import { ProductStepperPage } from '@/pages/products/product-stepper-page'
+import { ProductViewPage } from '@/pages/products/product-view-page'
 import { ProductsPage } from '@/pages/products/products-page'
 import { ActivitiesPage } from '@/pages/supply/activities-page'
 import { StaysPage } from '@/pages/supply/stays-page'
@@ -147,6 +148,14 @@ export default function App() {
             element={
               <RequirePermission permission="product.manage">
                 <ProductStepperPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="products/:id/view"
+            element={
+              <RequirePermission permission="product.manage">
+                <ProductViewPage />
               </RequirePermission>
             }
           />

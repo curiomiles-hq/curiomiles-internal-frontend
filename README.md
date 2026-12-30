@@ -173,10 +173,11 @@ components.json              # shadcn/ui configuration
   - Activities — `/supply/activities`
   - Supply Options — `/supply/options`
 - **Product** — `/products` (gated by `product.manage`; includes Add a
-  Product at `/products/new`, Edit at `/products/:id/edit`, Packages at
-  `/products/:id/packages`, Itinerary at `/products/:id/itinerary`,
-  Inclusion / Exclusion / FAQ at `/products/:id/inclusion-exclusion-faq`,
-  Media at `/products/:id/media`, and Publish at `/products/:id/publish`).
+  Product at `/products/new`, read-only View at `/products/:id/view`, Edit at
+  `/products/:id/edit`, Packages at `/products/:id/packages`, Itinerary at
+  `/products/:id/itinerary`, Inclusion / Exclusion / FAQ at
+  `/products/:id/inclusion-exclusion-faq`, Media at `/products/:id/media`, and
+  Publish at `/products/:id/publish`).
 - **Media** — `/media` (gated by `media.manage`).
 - **Access Control** links (each filtered by permission):
   - Departments — `/access/departments`
@@ -321,16 +322,22 @@ components.json              # shadcn/ui configuration
 
 - The sidebar includes a top-level **Product** tab (`/products`) gated by the
   `product.manage` permission.
-- `/products` lists products from `GET /api/v1/products` with debounced search
-  (title/slug/product code), filters for lifecycle, visibility, operator,
-  product type, and departure mode, pagination, and cards showing lifecycle,
-  type, departure mode, operator, visibility, women-only badge, destinations
-  (primary highlighted), age/group ranges, audiences, themes, event, start/end
-  points, and timestamps. **Manage options** opens the shared audience/theme
-  dialog; **Add a Product** opens the stepper; draft cards have **Publish**
-  (opens the Step 6 Publishing Checks screen); **Edit** reopens step 1
-  prefilled, and **Packages** opens step 2. Cards show
-  configured package labels (with canonical mapping when renamed).
+- `/products` lists products from `GET /api/v1/products` as a list with
+  debounced search (title/slug/product code), filters for lifecycle, visibility,
+  operator, product type, and departure mode, and pagination. Each list row
+  shows product title/code/slug, lifecycle, type, departure mode, operator,
+  visibility, women-only badge, destinations (primary highlighted), start → end
+  points, configured packages (with canonical mapping when renamed), age/group
+  range, and updated/published dates. Row actions are **View**, **Edit**, and
+  **Publish** (draft only; opens the Step 6 Publishing Checks screen); the
+  product title also opens View. **Manage options** opens the
+  shared audience/theme dialog and **Add a Product** opens the stepper.
+- **View** (`/products/:id/view`) is a read-only view of all saved product data
+  — Product Details, Packages, Itinerary (tier tabs and read-only item rows),
+  Inclusion / Exclusion / FAQ (tier tabs, special notes, FAQs), and Desktop /
+  Mobile media with cover previews. It renders no inputs, forms, or mutation
+  actions so accidental edits are not possible; explicit **Edit Product** and
+  draft **Review & Publish** links navigate away only when clicked.
 - The stepper (`/products/new`, `/products/:id/edit`) starts with **Step 1:
   Product Details** plus **Search & Sharing**:
   - Title and slug (auto-generated from title until edited, displayed as
