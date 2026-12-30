@@ -21,6 +21,9 @@ export interface MediaAsset {
   mimeType: string
   mediaType: MediaType
   sizeBytes: number
+  width: number | null
+  height: number | null
+  durationSeconds: number | null
   title: string
   alt: string
   destinationId: string | null
@@ -49,6 +52,9 @@ export interface MediaUploadMetadata {
   destinationId?: string | null
   tags?: string[]
   source: MediaSource
+  width?: number
+  height?: number
+  durationSeconds?: number
 }
 
 export interface MediaUploadTicket {
@@ -173,6 +179,11 @@ export async function uploadMediaAsset(
   if (metadata.alt?.trim()) formData.append('alt', metadata.alt.trim())
   if (metadata.destinationId) formData.append('destinationId', metadata.destinationId)
   formData.append('source', metadata.source)
+  if (metadata.width !== undefined) formData.append('width', String(metadata.width))
+  if (metadata.height !== undefined) formData.append('height', String(metadata.height))
+  if (metadata.durationSeconds !== undefined) {
+    formData.append('durationSeconds', String(metadata.durationSeconds))
+  }
   for (const tag of metadata.tags ?? []) {
     formData.append('tags', tag)
   }

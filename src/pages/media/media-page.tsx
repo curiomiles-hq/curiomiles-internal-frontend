@@ -4,6 +4,7 @@ import {
   ExternalLink,
   FolderOpen,
   Images,
+  Info,
   MoreHorizontal,
   Pencil,
   Play,
@@ -25,6 +26,7 @@ import {
   type MediaFolder,
   type MediaType,
 } from '@/api/media'
+import { MediaDetailsDialog, type MediaDimensionsInfo } from '@/components/media/media-details-dialog'
 import { MediaEditDialog } from '@/components/media/media-edit-dialog'
 import { MediaFolderDialog } from '@/components/media/media-folder-dialog'
 import { MediaUploadDialog } from '@/components/media/media-upload-dialog'
@@ -50,6 +52,12 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  formatAspectRatio,
+  formatBytes,
+  formatDimensions,
+  formatDuration,
+} from '@/lib/media-info'
 import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 24
@@ -60,12 +68,6 @@ const TYPE_FILTERS: Array<{ value: MediaTypeFilter; label: string }> = [
   { value: 'image', label: 'Images' },
   { value: 'video', label: 'Videos' },
 ]
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
 
 export function MediaPage() {
   const [folders, setFolders] = useState<MediaFolder[]>([])
@@ -87,6 +89,8 @@ export function MediaPage() {
   const [folderToDelete, setFolderToDelete] = useState<MediaFolder | null>(null)
   const [assetToDelete, setAssetToDelete] = useState<MediaAsset | null>(null)
   const [editingAsset, setEditingAsset] = useState<MediaAsset | null>(null)
+  const [detailsAsset, setDetailsAsset] = useState<MediaAsset | null>(null)
+  const [measuredInfo, setMeasuredInfo] = useState<Record<string, MediaDimensionsInfo>>({})
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
@@ -190,6 +194,39 @@ export function MediaPage() {
     setAssets((current) =>
       current.map((asset) => (asset.id === updated.id ? updated : asset)),
     )
+    setDetailsAsset((current) => (current?.id === updated.id ? updated : current))
+  }
+
+  const getMediaInfo = (asset: MediaAsset): MediaDimensionsInfo => {
+    const measured = measuredInfo[asset.id]
+    return {
+      width: asset.width ?? measured?.width ?? null,
+      height: asset.height ?? measured?.height ?? null,
+      durationSeconds: asset.durationSeconds ?? measured?.durationSeconds ?? null,
+    }
+  }
+
+  const recordMeasured = (
+    asset: MediaAsset,
+    width: number,
+    height: number,
+    durationSeconds: number | null,
+  ) => {
+    if (asset.width && asset.height) return
+    setMeasuredInfo((current) => {
+      if (current[asset.id]) return current
+      return {
+        ...current,
+        [asset.id]: {
+          width: width > 0 ? width : null,
+          height: height > 0 ? height : null,
+          durationSeconds:
+            durationSeconds !== null && Number.isFinite(durationSeconds)
+              ? durationSeconds
+              : null,
+        },
+      }
+    })
   }
 
   const copyLink = async (asset: MediaAsset) => {
@@ -478,137 +515,210 @@ export function MediaPage() {
                 </Card>
               ) : (
                 <div className="grid auto-rows-fr gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                  {assets.map((asset) => (
-                    <Card key={asset.id} className="flex h-full flex-col gap-0 overflow-hidden py-0">
-                      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-muted">
-                        <a
-                          href={asset.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          title={`Open ${asset.title} in a new tab`}
-                          aria-label={`Open ${asset.title} in a new tab`}
-                          className="group/preview absolute inset-0 block"
-                        >
-                          {asset.mediaType === 'video' ? (
-                            <>
-                              <video
-                                src={asset.url}
-                                muted
-                                playsInline
-                                preload="metadata"
-                                aria-label={asset.title}
-                                className="pointer-events-none h-full w-full object-cover"
-                              />
-                              <span className="pointer-events-none absolute inset-0 grid place-items-center">
-                                <span className="grid size-10 place-items-center rounded-full bg-black/55 text-white">
-                                  <Play className="size-4 fill-current" />
+                  {assets.map((asset) => {
+                    const mediaInfo = getMediaInfo(asset)
+                    const hasDimensions = Boolean(mediaInfo.width && mediaInfo.height)
+                    const ratio = formatAspectRatio(mediaInfo.width, mediaInfo.height)
+                    const dimensionsSummary = hasDimensions
+                      ? `${formatDimensions(mediaInfo.width, mediaInfo.height)} · ${ratio}${
+                          asset.mediaType === 'video' && mediaInfo.durationSeconds
+                            ? ` · ${formatDuration(mediaInfo.durationSeconds)}`
+                            : ''
+                        }`
+                      : asset.mediaType === 'video' && mediaInfo.durationSeconds
+                        ? `Duration ${formatDuration(mediaInfo.durationSeconds)}`
+                        : 'Dimensions not recorded'
+                    return (
+                      <Card
+                        key={asset.id}
+                        className="flex h-full flex-col gap-0 overflow-hidden py-0"
+                      >
+                        <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-muted">
+                          <a
+                            href={asset.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            title={`Open ${asset.title} in a new tab`}
+                            aria-label={`Open ${asset.title} in a new tab`}
+                            className="group/preview absolute inset-0 block"
+                          >
+                            {asset.mediaType === 'video' ? (
+                              <>
+                                <video
+                                  src={asset.url}
+                                  muted
+                                  playsInline
+                                  preload="metadata"
+                                  aria-label={asset.title}
+                                  className="pointer-events-none h-full w-full object-cover"
+                                  onLoadedMetadata={(event) => {
+                                    const element = event.currentTarget
+                                    recordMeasured(
+                                      asset,
+                                      element.videoWidth,
+                                      element.videoHeight,
+                                      Number.isFinite(element.duration)
+                                        ? element.duration
+                                        : null,
+                                    )
+                                  }}
+                                />
+                                <span className="pointer-events-none absolute inset-0 grid place-items-center">
+                                  <span className="grid size-10 place-items-center rounded-full bg-black/55 text-white">
+                                    <Play className="size-4 fill-current" />
+                                  </span>
                                 </span>
+                              </>
+                            ) : (
+                              <img
+                                src={asset.url}
+                                alt={asset.alt || asset.title || asset.fileName}
+                                loading="lazy"
+                                className="h-full w-full object-cover"
+                                onLoad={(event) => {
+                                  const element = event.currentTarget
+                                  recordMeasured(
+                                    asset,
+                                    element.naturalWidth,
+                                    element.naturalHeight,
+                                    null,
+                                  )
+                                }}
+                              />
+                            )}
+                            <span className="pointer-events-none absolute inset-0 grid place-items-center bg-black/0 opacity-0 transition group-hover/preview:bg-black/20 group-hover/preview:opacity-100">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-xs font-medium text-white">
+                                <ExternalLink className="size-3" />
+                                Open
                               </span>
-                            </>
-                          ) : (
-                            <img
-                              src={asset.url}
-                              alt={asset.alt || asset.title || asset.fileName}
-                              loading="lazy"
-                              className="h-full w-full object-cover"
-                            />
-                          )}
-                          <span className="pointer-events-none absolute inset-0 grid place-items-center bg-black/0 opacity-0 transition group-hover/preview:bg-black/20 group-hover/preview:opacity-100">
-                            <span className="inline-flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-xs font-medium text-white">
-                              <ExternalLink className="size-3" />
-                              Open
                             </span>
-                          </span>
-                        </a>
-                        <div className="absolute top-1.5 right-1.5 z-10 flex gap-1">
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="icon-xs"
-                            onClick={() => void copyLink(asset)}
-                            aria-label={`Copy S3 link for ${asset.title}`}
-                            title={copiedId === asset.id ? 'Link copied' : 'Copy S3 link'}
-                          >
-                            {copiedId === asset.id ? <Check /> : <Copy />}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="icon-xs"
-                            onClick={() => setEditingAsset(asset)}
-                            aria-label={`Edit ${asset.title}`}
-                            title="Edit details"
-                          >
-                            <Pencil />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="destructive"
-                            size="icon-xs"
-                            onClick={() => {
-                              setDeleteError(null)
-                              setAssetToDelete(asset)
-                            }}
-                            aria-label={`Delete ${asset.title}`}
-                          >
-                            <Trash2 />
-                          </Button>
-                        </div>
-                      </div>
-                      <div className="flex flex-1 flex-col gap-1.5 px-3 py-2.5">
-                        <div className="flex h-5 items-center justify-between gap-2">
-                          <p className="min-w-0 flex-1 truncate text-sm font-medium" title={asset.title}>
-                            {asset.title}
-                          </p>
-                          <Badge variant="outline" className="shrink-0 text-[10px]">
-                            {asset.mediaType === 'video' ? 'Video' : 'Image'}
-                          </Badge>
-                        </div>
-                        <p
-                          className="h-4 truncate text-xs text-muted-foreground"
-                          title={asset.fileName}
-                        >
-                          {asset.fileName} · {formatBytes(asset.sizeBytes)}
-                        </p>
-                        <p
-                          className="h-4 truncate text-xs text-muted-foreground"
-                          title={asset.destinationName ?? undefined}
-                        >
-                          {asset.destinationName ? `Destination: ${asset.destinationName}` : '\u00a0'}
-                        </p>
-                        <div
-                          className="flex h-5 items-center gap-1 overflow-hidden"
-                          title={asset.tags.length > 0 ? asset.tags.join(', ') : undefined}
-                        >
-                          <Badge variant="secondary" className="shrink-0 text-[10px]">
-                            {asset.source === 'vendor' ? 'Vendor' : 'Internal'}
-                          </Badge>
-                          {asset.tags.slice(0, 3).map((tag) => (
-                            <Badge key={tag} variant="outline" className="shrink-0 text-[10px]">
-                              {tag}
-                            </Badge>
-                          ))}
-                          {asset.tags.length > 3 ? (
-                            <span className="shrink-0 text-[10px] text-muted-foreground">
-                              +{asset.tags.length - 3}
+                          </a>
+                          {hasDimensions ? (
+                            <span className="pointer-events-none absolute bottom-1.5 left-1.5 z-10 rounded-md bg-black/65 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                              {ratio}
                             </span>
                           ) : null}
+                          <div className="absolute top-1.5 right-1.5 z-10 flex gap-1">
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="icon-xs"
+                              onClick={() => setDetailsAsset(asset)}
+                              aria-label={`View details for ${asset.title}`}
+                              title="View details"
+                            >
+                              <Info />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="icon-xs"
+                              onClick={() => void copyLink(asset)}
+                              aria-label={`Copy S3 link for ${asset.title}`}
+                              title={copiedId === asset.id ? 'Link copied' : 'Copy S3 link'}
+                            >
+                              {copiedId === asset.id ? <Check /> : <Copy />}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="icon-xs"
+                              onClick={() => setEditingAsset(asset)}
+                              aria-label={`Edit ${asset.title}`}
+                              title="Edit details"
+                            >
+                              <Pencil />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="icon-xs"
+                              onClick={() => {
+                                setDeleteError(null)
+                                setAssetToDelete(asset)
+                              }}
+                              aria-label={`Delete ${asset.title}`}
+                            >
+                              <Trash2 />
+                            </Button>
+                          </div>
                         </div>
-                        <a
-                          href={asset.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          title={`Open ${asset.url} in a new tab`}
-                          className="flex h-5 items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
-                        >
-                          <span className="min-w-0 flex-1 truncate underline-offset-2 hover:underline">
-                            {asset.url}
-                          </span>
-                          <ExternalLink className="size-3 shrink-0" />
-                        </a>
-                      </div>
-                    </Card>
-                  ))}
+                        <div className="flex flex-1 flex-col gap-1.5 px-3 py-2.5">
+                          <div className="flex h-5 items-center justify-between gap-2">
+                            <p
+                              className="min-w-0 flex-1 truncate text-sm font-medium"
+                              title={asset.title}
+                            >
+                              {asset.title}
+                            </p>
+                            <Badge variant="outline" className="shrink-0 text-[10px]">
+                              {asset.mediaType === 'video' ? 'Video' : 'Image'}
+                            </Badge>
+                          </div>
+                          <p
+                            className="h-4 truncate text-xs text-muted-foreground"
+                            title={asset.fileName}
+                          >
+                            {asset.fileName} · {formatBytes(asset.sizeBytes)}
+                          </p>
+                          <p
+                            className="h-4 truncate text-xs text-muted-foreground"
+                            title={dimensionsSummary}
+                          >
+                            {dimensionsSummary}
+                          </p>
+                          <p
+                            className="h-4 truncate text-xs text-muted-foreground"
+                            title={asset.alt || undefined}
+                          >
+                            Description: {asset.alt || '—'}
+                          </p>
+                          <p
+                            className="h-4 truncate text-xs text-muted-foreground"
+                            title={asset.destinationName ?? undefined}
+                          >
+                            {asset.destinationName
+                              ? `Destination: ${asset.destinationName}`
+                              : '\u00a0'}
+                          </p>
+                          <div
+                            className="flex h-5 items-center gap-1 overflow-hidden"
+                            title={asset.tags.length > 0 ? asset.tags.join(', ') : undefined}
+                          >
+                            <Badge variant="secondary" className="shrink-0 text-[10px]">
+                              {asset.source === 'vendor' ? 'Vendor' : 'Internal'}
+                            </Badge>
+                            {asset.tags.slice(0, 3).map((tag) => (
+                              <Badge
+                                key={tag}
+                                variant="outline"
+                                className="shrink-0 text-[10px]"
+                              >
+                                {tag}
+                              </Badge>
+                            ))}
+                            {asset.tags.length > 3 ? (
+                              <span className="shrink-0 text-[10px] text-muted-foreground">
+                                +{asset.tags.length - 3}
+                              </span>
+                            ) : null}
+                          </div>
+                          <a
+                            href={asset.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            title={`Open ${asset.url} in a new tab`}
+                            className="flex h-5 items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
+                          >
+                            <span className="min-w-0 flex-1 truncate underline-offset-2 hover:underline">
+                              {asset.url}
+                            </span>
+                            <ExternalLink className="size-3 shrink-0" />
+                          </a>
+                        </div>
+                      </Card>
+                    )
+                  })}
                 </div>
               )}
 
@@ -679,6 +789,23 @@ export function MediaPage() {
         }}
         asset={editingAsset}
         onSaved={handleAssetUpdated}
+      />
+
+      <MediaDetailsDialog
+        open={Boolean(detailsAsset)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setDetailsAsset(null)
+        }}
+        asset={detailsAsset}
+        folderName={selectedFolder?.name}
+        mediaInfo={
+          detailsAsset
+            ? getMediaInfo(detailsAsset)
+            : { width: null, height: null, durationSeconds: null }
+        }
+        onEdit={(asset) => {
+          setEditingAsset(asset)
+        }}
       />
 
       <Dialog

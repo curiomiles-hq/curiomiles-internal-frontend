@@ -83,6 +83,7 @@ src/
 │   │   ├── create-destination-dialog.tsx # place search → destination workflow
 │   │   └── status-badges.tsx          # workflow/publication/import badges
 │   ├── media/
+│   │   ├── media-details-dialog.tsx   # full preview + metadata/dimensions/aspect ratio details
 │   │   ├── media-edit-dialog.tsx      # edit existing media metadata
 │   │   ├── media-folder-dialog.tsx    # create/rename media folders
 │   │   ├── media-picker-dialog.tsx    # shared folder/image picker
@@ -106,6 +107,7 @@ src/
 ├── lib/
 │   ├── phone.ts             # libphonenumber-js country/phone helpers
 │   ├── image-upload.ts      # resize/convert images to WebP before upload
+│   ├── media-info.ts        # dimensions/aspect-ratio/duration/byte formatting + metadata extraction
 │   ├── media-upload.ts      # direct S3 presign+PUT or multipart upload helper
 │   └── utils.ts             # cn() helper
 ├── pages/
@@ -296,8 +298,14 @@ components.json              # shadcn/ui configuration
 - Media cards use a fixed-size 4:3 preview with uniform card height so every
   image and video lines up in the grid. Clicking a preview or its S3 link opens
   the media in a new browser tab; the copy button copies the S3 link instead.
-  Each card has an edit button (`PATCH /api/v1/media/assets/:id`) that opens a
-  dialog to change title, alt text, destination, tags, and source.
+  Cards also show the media dimensions, aspect ratio (e.g. `16:9`, `1:1`, `4:3`,
+  or any reduced `w:h` ratio), video duration, and description/alt text. Each
+  card has an info button opening a full details dialog (preview, description,
+  file size, dimensions, aspect ratio/orientation, duration, destination,
+  folder, tags, source, timestamps, media ID, S3 key and link) and an edit
+  button (`PATCH /api/v1/media/assets/:id`) to change title, alt text,
+  destination, tags, and source. Uploads extract width/height/duration in the
+  browser before upload so the API stores them.
 - All media calls use `/api/v1/media/*`; links returned in local development
   point to the backend local media driver, and production links point to the
   configured S3 bucket/CDN.

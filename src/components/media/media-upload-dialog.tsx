@@ -35,6 +35,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { prepareImageForUpload } from '@/lib/image-upload'
+import { extractMediaInfo } from '@/lib/media-info'
 import {
   inferMediaContentType,
   mediaTypeFromContentType,
@@ -202,12 +203,17 @@ export function MediaUploadDialog({
             `${mediaType === 'video' ? 'Video' : 'Image'} must be ${maxMb} MB or smaller.`,
           )
         }
+        const mediaInfo = await extractMediaInfo(file)
         const metadata: MediaUploadMetadata = {
           title: entry.title.trim(),
           alt: entry.alt.trim() || undefined,
           destinationId: destinationId ?? undefined,
           tags,
           source,
+          width: mediaInfo.width ?? undefined,
+          height: mediaInfo.height ?? undefined,
+          durationSeconds:
+            mediaType === 'video' ? (mediaInfo.durationSeconds ?? undefined) : undefined,
         }
         const asset = await uploadMediaFile(folderId, file, metadata, config)
         uploadedAny = true
