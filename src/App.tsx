@@ -18,6 +18,8 @@ import { MyDestinationsPage } from '@/pages/destination/my-destinations-page'
 import { DestinationOverviewPage } from '@/pages/destination/overview-page'
 import { DestinationPlacesPage } from '@/pages/destination/places-page'
 import { MediaPage } from '@/pages/media/media-page'
+import { ProductStepperPage } from '@/pages/products/product-stepper-page'
+import { ProductsPage } from '@/pages/products/products-page'
 import { ActivitiesPage } from '@/pages/supply/activities-page'
 import { StaysPage } from '@/pages/supply/stays-page'
 import { SupplyOptionsPage } from '@/pages/supply/supply-options-page'
@@ -124,6 +126,30 @@ export default function App() {
             element={
               <RequirePermission permission="media.manage">
                 <MediaPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="products"
+            element={
+              <RequirePermission permission="product.manage">
+                <ProductsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="products/new"
+            element={
+              <RequirePermission permission="product.manage">
+                <ProductStepperPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="products/:id/edit"
+            element={
+              <RequirePermission permission="product.manage">
+                <ProductStepperPage />
               </RequirePermission>
             }
           />

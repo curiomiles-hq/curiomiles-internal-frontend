@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Map,
   MapPin,
+  Package,
   PackageOpen,
   Settings2,
   ShieldCheck,
@@ -144,6 +145,7 @@ export function AppSidebar() {
   const { isMobile, setOpen } = useSidebar()
   const isHome = pathname === '/'
   const canViewMedia = can('media.manage')
+  const canViewProducts = can('product.manage')
   const canViewUsers = can('users.view')
   const visibleSupplyItems = supplyItems.filter((item) => can(item.permission))
   const visibleDestinationItems = destinationItems.filter((item) =>
@@ -302,6 +304,21 @@ export function AppSidebar() {
                     <NavLink to="/media">
                       <Images />
                       <span>Media</span>
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ) : null}
+
+              {canViewProducts ? (
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname === '/products' || pathname.startsWith('/products/')}
+                    tooltip="Product"
+                  >
+                    <NavLink to="/products">
+                      <Package />
+                      <span>Product</span>
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

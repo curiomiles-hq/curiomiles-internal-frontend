@@ -165,13 +165,16 @@ components.json              # shadcn/ui configuration
 
 - The app shell uses the shadcn `Sidebar` (collapsible to icons on desktop,
   off-canvas sheet on mobile).
-- **Workspace** contains Home, Supply (collapsible), Users (`/users`), and
-  Access Control (collapsible).
+- **Workspace** contains Home, Supply (collapsible), Product (`/products`),
+  Media (`/media`), Users (`/users`), and Access Control (collapsible).
 - **Supply** links (each filtered by permission):
   - Stays — `/supply/stays`
   - Transport — `/supply/transport`
   - Activities — `/supply/activities`
   - Supply Options — `/supply/options`
+- **Product** — `/products` (gated by `product.manage`; includes Add a
+  Product at `/products/new` and Edit at `/products/:id/edit`).
+- **Media** — `/media` (gated by `media.manage`).
 - **Access Control** links (each filtered by permission):
   - Departments — `/access/departments`
   - Designations — `/access/designations`
@@ -206,8 +209,9 @@ components.json              # shadcn/ui configuration
   designation rule, returned by the login/`/auth/me` session response.
 - Permission-based UI visibility is enforced on the frontend: sidebar links,
   route guards (`RequirePermission`), and action buttons use `useAuth().can`.
-  Backend API routes require a valid Bearer token but do not enforce individual
-  permission keys yet.
+  Backend API routes require a valid Bearer token; destination, media, and
+  product endpoints also enforce their permission keys server-side (`403
+  PERMISSION_DENIED`).
 
 ## Supply — Stays
 
@@ -309,6 +313,50 @@ components.json              # shadcn/ui configuration
 - All media calls use `/api/v1/media/*`; links returned in local development
   point to the backend local media driver, and production links point to the
   configured S3 bucket/CDN.
+
+## Product
+
+- The sidebar includes a top-level **Product** tab (`/products`) gated by the
+  `product.manage` permission.
+- `/products` lists products from `GET /api/v1/products` with debounced search
+  (title/slug/product code), filters for lifecycle, visibility, operator,
+  product type, and departure mode, pagination, and cards showing lifecycle,
+  type, departure mode, operator, visibility, women-only badge, destinations
+  (primary highlighted), age/group ranges, audiences, themes, event, start/end
+  points, and timestamps. **Manage options** opens the shared audience/theme
+  dialog; **Add a Product** opens the stepper; draft cards have **Publish**;
+  **Edit** reopens the stepper prefilled.
+- The stepper (`/products/new`, `/products/:id/edit`) starts with **Step 1:
+  Product Details** plus **Search & Sharing**:
+  - Title and slug (auto-generated from title until edited, displayed as
+    `curiomiles.com/trip/<slug>` with a “Generate from title” reset).
+  - **Operated by** radio (`In-House (Curiomiles)` / `Partner` / `DMC`),
+    nothing preselected for new products; selecting DMC reveals required **DMC
+    Name** and **Product Link** inputs.
+  - **Visibility** radio (`Public` / `Internal`, nothing preselected); read-only
+    **Lifecycle** (`Draft`/`Published`); **Product Code**; **Product Type** radio
+    (`Community` / `Customised`, nothing preselected); read-only derived
+    **Departure Mode** (`Community` → Fixed Dates, `Customised` → On Request).
+  - **Destinations** multi-picker backed by `GET /api/v1/destinations/search`:
+    select multiple, mark one mandatory primary (first added becomes primary,
+    can be changed, removal re-assigns), add more via the search popover.
+  - **Start Point**, **End Point**, **Age** min/max (years), **Group Size**
+    min/max (persons), **Women Only Product** toggle.
+  - **Built around an Event** optional searchable single-select populated from
+    `/api/v1/supply/activities` (search by activity name or destination);
+    **Who it's for** and **Product Theme** multi-select chips from
+    `GET /products/audiences` / `GET /products/themes`, with **Manage options**
+    opening a dialog to add new values to both collections from one place.
+  - **Meta Title**, **Meta Description**, and a **Vibe of this Product**
+    heading containing a **Title** input (API field `vibeTitle`) that defaults
+    to “Is this trip for me?”. There is no description textarea: activity
+    category rating rows sit directly inside the same section — select a
+    category from Supply Options `activity_category`, rate it 1–5 stars, and
+    use **Add Category** (plus refresh/link to Supply Options when permitted).
+  - Creating saves a Draft (then switches to the edit URL); editing saves while
+    preserving Published lifecycle; once saved as Draft, **Publish product**
+    moves it to Published. Client and server validation are surfaced inline and
+    in alerts.
 
 ## Supply — Supply Options
 
