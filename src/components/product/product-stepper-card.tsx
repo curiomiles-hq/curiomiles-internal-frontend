@@ -9,10 +9,10 @@ import {
 } from '@/pages/products/product-data'
 
 interface ProductStepperCardProps {
-  currentStep: 1 | 2 | 3 | 4
+  currentStep: 1 | 2 | 3 | 4 | 5
   productId?: string
   lifecycle: ProductLifecycle
-  onNavigate?: (step: 1 | 2 | 3 | 4) => void
+  onNavigate?: (step: 1 | 2 | 3 | 4 | 5) => void
 }
 
 const STEPS = [
@@ -20,6 +20,7 @@ const STEPS = [
   { step: 2, title: 'Packages' },
   { step: 3, title: 'Itinerary' },
   { step: 4, title: 'Inclusion / Exclusion / FAQ' },
+  { step: 5, title: 'Media' },
 ] as const
 
 export function ProductStepperCard({
@@ -74,7 +75,9 @@ export function ProductStepperCard({
                             ? `/products/${productId}/packages`
                             : item.step === 3
                               ? `/products/${productId}/itinerary`
-                              : `/products/${productId}/inclusion-exclusion-faq`
+                              : item.step === 4
+                                ? `/products/${productId}/inclusion-exclusion-faq`
+                                : `/products/${productId}/media`
                         : '#'
                     }
                     className="flex items-center gap-2.5 rounded-md hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

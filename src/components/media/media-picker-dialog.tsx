@@ -9,6 +9,7 @@ import {
   type MediaAsset,
   type MediaAssetListMeta,
   type MediaFolder,
+  type MediaType,
 } from '@/api/media'
 import { MediaUploadDialog } from '@/components/media/media-upload-dialog'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -35,6 +36,7 @@ interface MediaPickerDialogProps {
   multiple?: boolean
   title?: string
   description?: string
+  mediaType?: MediaType
 }
 
 export function MediaPickerDialog({
@@ -43,8 +45,12 @@ export function MediaPickerDialog({
   onSelect,
   multiple = false,
   title = 'Media gallery',
-  description = 'Choose a folder and select images, or upload new ones.',
+  description,
+  mediaType = 'image',
 }: MediaPickerDialogProps) {
+  const isVideoPicker = mediaType === 'video'
+  const assetLabel = isVideoPicker ? 'video' : 'image'
+  const assetLabelPlural = isVideoPicker ? 'videos' : 'images'
   const [folders, setFolders] = useState<MediaFolder[]>([])
   const [foldersLoading, setFoldersLoading] = useState(false)
   const [foldersError, setFoldersError] = useState<string | null>(null)
@@ -104,7 +110,7 @@ export function MediaPickerDialog({
         {
           folderId: selectedFolderId,
           q: query.trim() || undefined,
-          mediaType: 'image',
+          mediaType,
           page,
           limit: PAGE_SIZE,
         },
@@ -129,7 +135,7 @@ export function MediaPickerDialog({
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [open, selectedFolderId, query, page])
+  }, [open, selectedFolderId, query, page, mediaType])
 
   const selectedAssets = useMemo(
     () => assets.filter((asset) => selectedIds.includes(asset.id)),
@@ -213,7 +219,10 @@ export function MediaPickerDialog({
         <DialogContent className="sm:max-w-5xl">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>{description}</DialogDescription>
+            <DialogDescription>
+              {description ??
+                `Choose a folder and select ${assetLabelPlural}, or upload new ones.`}
+            </DialogDescription>
           </DialogHeader>
 
           {foldersError ? (
@@ -286,7 +295,7 @@ export function MediaPickerDialog({
                   </>
                 ) : folders.length === 0 ? (
                   <p className="text-xs text-muted-foreground">
-                    No folders yet. Create one to start adding images.
+                    No folders yet. Create one to start adding media.
                   </p>
                 ) : (
                   folders.map((folder) => (
@@ -329,7 +338,7 @@ export function MediaPickerDialog({
                       onClick={() => setUploadOpen(true)}
                     >
                       <Upload />
-                      Upload images
+                      Upload {assetLabelPlural}
                     </Button>
                   </div>
 
@@ -342,14 +351,14 @@ export function MediaPickerDialog({
                         setPage(1)
                         setSelectedIds([])
                       }}
-                      placeholder="Search images in this folder"
+                      placeholder={`Search ${assetLabelPlural} in this folder`}
                       className="pl-8"
                     />
                   </div>
 
                   {assetsError ? (
                     <Alert variant="destructive">
-                      <AlertTitle>Could not load images</AlertTitle>
+                      <AlertTitle>Could not load {assetLabelPlural}</AlertTitle>
                       <AlertDescription>{assetsError}</AlertDescription>
                     </Alert>
                   ) : null}
@@ -364,8 +373,8 @@ export function MediaPickerDialog({
                     ) : assets.length === 0 ? (
                       <div className="grid min-h-40 place-items-center rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
                         {query.trim()
-                          ? 'No images match your search in this folder.'
-                          : 'No images in this folder yet. Upload images to get started.'}
+                          ? `No ${assetLabelPlural} match your search in this folder.`
+                          : `No ${assetLabelPlural} in this folder yet. Upload ${assetLabelPlural} to get started.`}
                       </div>
                     ) : (
                       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
@@ -384,12 +393,28 @@ export function MediaPickerDialog({
                                   : 'hover:ring-2 hover:ring-ring/40',
                               )}
                             >
-                              <img
-                                src={asset.url}
-                                alt={asset.alt || asset.title || asset.fileName}
-                                loading="lazy"
-                                className="aspect-[4/3] w-full object-cover"
-                              />
+                              {asset.mediaType === 'video' ? (
+                                <video
+                                  src={asset.url}
+                                  muted
+                                  playsInline
+                                  preload="metadata"
+                                  aria-label={asset.alt || asset.title || asset.fileName}
+                                  className="aspect-[4/3] w-full bg-black object-cover"
+                                />
+                              ) : (
+                                <img
+                                  src={asset.url}
+                                  alt={asset.alt || asset.title || asset.fileName}
+                                  loading="lazy"
+                                  className="aspect-[4/3] w-full object-cover"
+                                />
+                              )}
+                              {asset.mediaType === 'video' ? (
+                                <span className="absolute bottom-7 left-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                                  Video
+                                </span>
+                              ) : null}
                               {isSelected ? (
                                 <span className="absolute top-1.5 right-1.5 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
                                   <Check className="size-3" />
@@ -409,7 +434,7 @@ export function MediaPickerDialog({
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-xs text-muted-foreground">
                       <span>
                         Page {meta.page} of {meta.totalPages} · {meta.total}{' '}
-                        {meta.total === 1 ? 'image' : 'images'}
+                        {meta.total === 1 ? assetLabel : assetLabelPlural}
                       </span>
                       <div className="flex gap-1.5">
                         <Button
@@ -444,7 +469,7 @@ export function MediaPickerDialog({
                 <div className="grid min-h-40 flex-1 place-items-center rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
                   {foldersLoading
                     ? 'Loading folders...'
-                    : 'Create a folder to start uploading and selecting images.'}
+                    : `Create a folder to start uploading and selecting ${assetLabelPlural}.`}
                 </div>
               )}
             </div>
@@ -452,7 +477,8 @@ export function MediaPickerDialog({
 
           <DialogFooter>
             <p className="mr-auto text-xs text-muted-foreground">
-              {selectedAssets.length} {selectedAssets.length === 1 ? 'image' : 'images'} selected
+              {selectedAssets.length} {selectedAssets.length === 1 ? assetLabel : assetLabelPlural}{' '}
+              selected
             </p>
             <DialogClose asChild>
               <Button type="button" variant="outline">
@@ -476,7 +502,8 @@ export function MediaPickerDialog({
           onOpenChange={setUploadOpen}
           folderId={selectedFolderId}
           folderName={selectedFolder?.name ?? ''}
-          allowVideo={false}
+          allowVideo={isVideoPicker}
+          allowImages={!isVideoPicker}
           onUploaded={handleUploaded}
         />
       ) : null}

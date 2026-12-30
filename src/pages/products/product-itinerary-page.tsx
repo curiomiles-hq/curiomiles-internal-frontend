@@ -675,7 +675,9 @@ export function ProductItineraryPage() {
               ? `/products/${id}/edit`
               : step === 2
                 ? `/products/${id}/packages`
-                : `/products/${id}/inclusion-exclusion-faq`,
+                : step === 4
+                  ? `/products/${id}/inclusion-exclusion-faq`
+                  : `/products/${id}/media`,
           )
         }}
       />

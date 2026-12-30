@@ -749,12 +749,18 @@ export function ProductStepperPage() {
     await queueSave({ silent: false })
   }
 
-  const handleGoToStep = async (step: 2 | 3 | 4) => {
+  const handleGoToStep = async (step: 2 | 3 | 4 | 5) => {
     pendingNoticeRef.current = null
     const saved = await queueSave({ silent: false })
     if (saved) {
       const pathSegment =
-        step === 2 ? 'packages' : step === 3 ? 'itinerary' : 'inclusion-exclusion-faq'
+        step === 2
+          ? 'packages'
+          : step === 3
+            ? 'itinerary'
+            : step === 4
+              ? 'inclusion-exclusion-faq'
+              : 'media'
       navigate(`/products/${saved.id}/${pathSegment}`)
     }
   }
@@ -872,7 +878,9 @@ export function ProductStepperPage() {
               ? `/products/${id}/packages`
               : step === 3
                 ? `/products/${id}/itinerary`
-                : `/products/${id}/inclusion-exclusion-faq`,
+                : step === 4
+                  ? `/products/${id}/inclusion-exclusion-faq`
+                  : `/products/${id}/media`,
           )
         }}
       />

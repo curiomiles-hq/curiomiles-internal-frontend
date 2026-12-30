@@ -4,6 +4,7 @@ import type {
   ProductListParams,
   ProductOption,
   ProductInclusionExclusionFaqPayload,
+  ProductMediaPayload,
   ProductItineraryPayload,
   ProductPackage,
   ProductPayload,
@@ -108,6 +109,17 @@ export async function updateProductInclusionExclusionFaq(
 ): Promise<Product> {
   const response = await apiRequest<DataEnvelope<Product>>(
     `/products/${encodeURIComponent(id)}/inclusion-exclusion-faq`,
+    { method: 'PUT', body: payload },
+  )
+  return response.data
+}
+
+export async function updateProductMedia(
+  id: string,
+  payload: ProductMediaPayload,
+): Promise<Product> {
+  const response = await apiRequest<DataEnvelope<Product>>(
+    `/products/${encodeURIComponent(id)}/media`,
     { method: 'PUT', body: payload },
   )
   return response.data

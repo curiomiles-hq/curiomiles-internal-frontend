@@ -2,7 +2,7 @@ const DRAFT_PREFIX = 'curiomiles:product-draft'
 
 export function productDraftKey(
   productId: string,
-  step: 'packages' | 'itinerary' | 'inclusion-exclusion-faq' | 'details',
+  step: 'packages' | 'itinerary' | 'inclusion-exclusion-faq' | 'media' | 'details',
 ): string {
   return `${DRAFT_PREFIX}:${productId}:${step}`
 }

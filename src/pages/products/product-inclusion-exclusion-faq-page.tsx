@@ -581,6 +581,14 @@ export function ProductInclusionExclusionFaqPage() {
     await queueSave({ silent: false })
   }
 
+  const handleGoToMedia = async () => {
+    if (!id) return
+    const saved = await queueSave({ silent: false })
+    if (saved) {
+      navigate(`/products/${id}/media`)
+    }
+  }
+
   if (loading) {
     return (
       <div className="space-y-6">
@@ -667,7 +675,9 @@ export function ProductInclusionExclusionFaqPage() {
               ? `/products/${id}/edit`
               : step === 2
                 ? `/products/${id}/packages`
-                : `/products/${id}/itinerary`,
+                : step === 3
+                  ? `/products/${id}/itinerary`
+                  : `/products/${id}/media`,
           )
         }}
       />
@@ -778,8 +788,11 @@ export function ProductInclusionExclusionFaqPage() {
               Back to Itinerary
             </Link>
           </Button>
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" variant="outline" disabled={saving}>
             {saving ? 'Saving...' : 'Save Inclusion / Exclusion / FAQ'}
+          </Button>
+          <Button type="button" onClick={handleGoToMedia} disabled={saving}>
+            {saving ? 'Saving...' : 'Next: Media'}
           </Button>
         </div>
       </form>

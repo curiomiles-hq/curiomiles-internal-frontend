@@ -305,6 +305,80 @@ export interface ProductActivityRating {
   stars: number
 }
 
+export const PRODUCT_MEDIA_COVER_TYPES = ['single_image', 'image_carousel', 'video'] as const
+export type ProductMediaCoverType = (typeof PRODUCT_MEDIA_COVER_TYPES)[number]
+
+export const PRODUCT_MEDIA_VIEWPORT_KEYS = ['desktop', 'mobile'] as const
+export type ProductMediaViewportKey = (typeof PRODUCT_MEDIA_VIEWPORT_KEYS)[number]
+
+export const PRODUCT_MEDIA_MAX_IMAGES = 30
+export const PRODUCT_MEDIA_MAX_CAROUSEL_IMAGES = 10
+
+export const PRODUCT_MEDIA_COVER_LABELS: Record<ProductMediaCoverType, string> = {
+  single_image: 'Single image cover',
+  image_carousel: 'Image carousel cover',
+  video: 'Single video cover',
+}
+
+export interface ProductMediaAsset {
+  id: string
+  url: string
+  mediaType: 'image' | 'video'
+  mimeType: string
+  title: string
+  alt: string
+  width: number | null
+  height: number | null
+  durationSeconds: number | null
+}
+
+export interface ProductMediaCover {
+  type: ProductMediaCoverType
+  mediaIds: string[]
+  items: ProductMediaAsset[]
+}
+
+export interface ProductMediaViewport {
+  items: ProductMediaAsset[]
+  cover: ProductMediaCover | null
+}
+
+export interface ProductMedia {
+  desktop: ProductMediaViewport
+  mobile: ProductMediaViewport
+}
+
+export interface ProductMediaCoverPayload {
+  type: ProductMediaCoverType
+  mediaIds: string[]
+}
+
+export interface ProductMediaViewportPayload {
+  items: string[]
+  cover: ProductMediaCoverPayload | null
+}
+
+export interface ProductMediaCoverForm {
+  type: ProductMediaCoverType
+  mediaIds: string[]
+  assets: ProductMediaAsset[]
+}
+
+export interface ProductMediaViewportForm {
+  items: ProductMediaAsset[]
+  cover: ProductMediaCoverForm | null
+}
+
+export interface ProductMediaForm {
+  desktop: ProductMediaViewportForm
+  mobile: ProductMediaViewportForm
+}
+
+export interface ProductMediaPayload {
+  desktop: ProductMediaViewportPayload
+  mobile: ProductMediaViewportPayload
+}
+
 export interface Product {
   id: string
   title: string
@@ -340,6 +414,7 @@ export interface Product {
   packages: ProductPackage[]
   itinerary: ProductItinerary | null
   inclusionExclusionFaq: ProductInclusionExclusionFaq | null
+  media: ProductMedia | null
   activityRatings: ProductActivityRating[]
   createdBy: string
   updatedBy: string

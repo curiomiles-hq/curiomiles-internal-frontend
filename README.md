@@ -174,8 +174,9 @@ components.json              # shadcn/ui configuration
   - Supply Options — `/supply/options`
 - **Product** — `/products` (gated by `product.manage`; includes Add a
   Product at `/products/new`, Edit at `/products/:id/edit`, Packages at
-  `/products/:id/packages`, Itinerary at `/products/:id/itinerary`, and
-  Inclusion / Exclusion / FAQ at `/products/:id/inclusion-exclusion-faq`).
+  `/products/:id/packages`, Itinerary at `/products/:id/itinerary`,
+  Inclusion / Exclusion / FAQ at `/products/:id/inclusion-exclusion-faq`, and
+  Media at `/products/:id/media`).
 - **Media** — `/media` (gated by `media.manage`).
 - **Access Control** links (each filtered by permission):
   - Departments — `/access/departments`
@@ -358,8 +359,8 @@ components.json              # shadcn/ui configuration
     use **Add Category** (plus refresh/link to Supply Options when permitted).
   - Stepper footer has **Save product** / **Save changes** plus **Next:
     Packages**, which saves Step 1 and continues to Step 2; the header stepper
-    shows all four steps (Product Details → Packages → Itinerary → Inclusion /
-    Exclusion / FAQ), with later steps clickable once the product exists.
+    shows all five steps (Product Details → Packages → Itinerary → Inclusion /
+    Exclusion / FAQ → Media), with later steps clickable once the product exists.
   - **Step 2: Packages** (`/products/:id/packages`) manages the product's
     package tiers. Budget, Standard, and Premium are shown as selectable
     checkbox cards with a persistent **Backend tier** badge; selecting a tier
@@ -421,15 +422,30 @@ components.json              # shadcn/ui configuration
     remove). Turning a shared toggle on mirrors the active tier's content (or
     the first non-empty tier) to all three tiers immediately; turning it off
     leaves identical content independently editable per tier. **Back to
-    Itinerary** and **Save Inclusion / Exclusion / FAQ** call
+    Itinerary**, **Save Inclusion / Exclusion / FAQ**, and **Next: Media** call
     `PUT /api/v1/products/:id/inclusion-exclusion-faq`.
+  - **Step 5: Media** (`/products/:id/media`) manages Desktop and Mobile
+    images separately. Each section has **Add Desktop/Mobile Images**, which
+    opens the Media Gallery picker filtered to images with multi-select
+    selection and an **Upload images** button to upload multiple new images
+    into the selected gallery folder; uploaded images are auto-selected and
+    added with **Add selected**. Each section also has image cards with
+    dimensions/aspect ratio, up/down reorder, remove, and a
+    **Set as cover** toggle. Selecting one image creates a **Single image
+    cover**; selecting multiple images creates an **Image carousel cover**
+    (up to 10 images, order follows image order). **Choose Video Cover** opens
+    the Media Gallery picker filtered to videos (single selection, with video
+    upload support) for a **Single video cover**; video can be replaced or
+    cleared. At least one Desktop image, one Mobile image, and a cover for
+    each viewport are required before saving; **Save Media** calls
+    `PUT /api/v1/products/:id/media`.
   - **Draft persistence & autosave**: Step 1 creates/updates the Draft product
     in MongoDB when saving or continuing (including clicking Step 2 from a
     valid new product); each step autosaves valid changes with a debounce
-    (Step 1 ~1s, Packages ~0.7s, Itinerary ~1s, Inclusion / Exclusion / FAQ ~1s)
-    and serializes saves so newer edits are never overwritten. Valid state is flushed before switching
+    (Step 1 ~1s, Packages ~0.7s, Itinerary ~1s, Inclusion / Exclusion / FAQ ~1s,
+    Media ~1s) and serializes saves so newer edits are never overwritten. Valid state is flushed before switching
     stepper steps/back links; invalid or pending edits are written to
-    per-tab `sessionStorage` (`curiomiles:product-draft:<productId|new>:<details|packages|itinerary|inclusion-exclusion-faq>`)
+    per-tab `sessionStorage` (`curiomiles:product-draft:<productId|new>:<details|packages|itinerary|inclusion-exclusion-faq|media>`)
     and restored when returning, clearing after a confirmed backend save. A
     status indicator shows Saving draft / Draft saved / Unsaved changes kept
     locally / Draft save failed. Existing edits autosave; once saved as Draft,

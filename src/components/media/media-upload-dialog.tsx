@@ -57,6 +57,7 @@ interface MediaUploadDialogProps {
   folderId: string
   folderName: string
   allowVideo: boolean
+  allowImages?: boolean
   onUploaded: (asset: MediaAsset) => void
 }
 
@@ -80,6 +81,7 @@ export function MediaUploadDialog({
   folderId,
   folderName,
   allowVideo,
+  allowImages = true,
   onUploaded,
 }: MediaUploadDialogProps) {
   const [config, setConfig] = useState<MediaConfig | null>(null)
@@ -144,11 +146,17 @@ export function MediaUploadDialog({
       const mediaType = mediaTypeFromContentType(contentType)
       const isSupported = contentType.startsWith('image/') || contentType.startsWith('video/')
       if (!isSupported) {
-        rejected.push(`${file.name}: choose an image or video file.`)
+        rejected.push(
+          `${file.name}: choose ${allowImages && allowVideo ? 'an image or video' : allowVideo ? 'a video' : 'an image'} file.`,
+        )
         continue
       }
       if (mediaType === 'video' && !allowVideo) {
         rejected.push(`${file.name}: video uploads are not available here.`)
+        continue
+      }
+      if (mediaType === 'image' && !allowImages) {
+        rejected.push(`${file.name}: image uploads are not available here.`)
         continue
       }
       accepted.push({
@@ -171,7 +179,9 @@ export function MediaUploadDialog({
       return
     }
     if (entries.length === 0) {
-      setError('Choose at least one image or video to upload.')
+      setError(
+        `Choose at least one ${allowImages && allowVideo ? 'image or video' : allowVideo ? 'video' : 'image'} to upload.`,
+      )
       return
     }
     const invalidTitle = entries.find((entry) => {
@@ -238,7 +248,9 @@ export function MediaUploadDialog({
     }
   }
 
-  const accept = allowVideo ? `${IMAGE_ACCEPT},${VIDEO_ACCEPT}` : IMAGE_ACCEPT
+  const accept = [allowImages ? IMAGE_ACCEPT : null, allowVideo ? VIDEO_ACCEPT : null]
+    .filter(Boolean)
+    .join(',')
 
   return (
     <Dialog
@@ -251,8 +263,8 @@ export function MediaUploadDialog({
         <DialogHeader>
           <DialogTitle>Upload media</DialogTitle>
           <DialogDescription>
-            Add {allowVideo ? 'images or videos' : 'images'} to “{folderName}”. Fill in the
-            details users will see in the media gallery.
+            Add {allowImages && allowVideo ? 'images or videos' : allowVideo ? 'videos' : 'images'} to
+            “{folderName}”. Fill in the details users will see in the media gallery.
           </DialogDescription>
         </DialogHeader>
 
@@ -285,19 +297,25 @@ export function MediaUploadDialog({
               </Button>
               <p className="text-xs text-muted-foreground">
                 {config
-                  ? `Images: JPEG, PNG, WebP, GIF up to ${config.maxImageUploadMb} MB${
+                  ? [
+                      allowImages
+                        ? `Images: JPEG, PNG, WebP, GIF up to ${config.maxImageUploadMb} MB.`
+                        : null,
                       allowVideo
-                        ? `. Videos: MP4, WebM, MOV up to ${config.maxVideoUploadMb} MB.`
-                        : '.'
-                    }`
+                        ? `Videos: MP4, WebM, MOV up to ${config.maxVideoUploadMb} MB.`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' ')
                   : 'Loading upload limits...'}
               </p>
             </div>
 
             {entries.length === 0 ? (
               <div className="rounded-lg border border-dashed p-5 text-center text-sm text-muted-foreground">
-                No files selected yet. Choose images
-                {allowVideo ? ' or videos' : ''} to upload.
+                No files selected yet. Choose{' '}
+                {allowImages && allowVideo ? 'images or videos' : allowVideo ? 'videos' : 'images'} to
+                upload.
               </div>
             ) : (
               <div className="space-y-2.5">

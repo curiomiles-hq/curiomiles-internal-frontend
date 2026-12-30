@@ -20,6 +20,7 @@ import { DestinationPlacesPage } from '@/pages/destination/places-page'
 import { MediaPage } from '@/pages/media/media-page'
 import { ProductInclusionExclusionFaqPage } from '@/pages/products/product-inclusion-exclusion-faq-page'
 import { ProductItineraryPage } from '@/pages/products/product-itinerary-page'
+import { ProductMediaPage } from '@/pages/products/product-media-page'
 import { ProductPackagesPage } from '@/pages/products/product-packages-page'
 import { ProductStepperPage } from '@/pages/products/product-stepper-page'
 import { ProductsPage } from '@/pages/products/products-page'
@@ -177,6 +178,14 @@ export default function App() {
             element={
               <RequirePermission permission="product.manage">
                 <ProductInclusionExclusionFaqPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="products/:id/media"
+            element={
+              <RequirePermission permission="product.manage">
+                <ProductMediaPage />
               </RequirePermission>
             }
           />
