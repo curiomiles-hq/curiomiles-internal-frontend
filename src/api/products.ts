@@ -8,6 +8,7 @@ import type {
   ProductItineraryPayload,
   ProductPackage,
   ProductPayload,
+  ProductPublishingChecklist,
 } from '@/pages/products/product-data'
 import { apiRequest } from './client'
 
@@ -121,6 +122,25 @@ export async function updateProductMedia(
   const response = await apiRequest<DataEnvelope<Product>>(
     `/products/${encodeURIComponent(id)}/media`,
     { method: 'PUT', body: payload },
+  )
+  return response.data
+}
+
+export async function getProductPublishingChecks(
+  id: string,
+  signal?: AbortSignal,
+): Promise<ProductPublishingChecklist> {
+  const response = await apiRequest<DataEnvelope<ProductPublishingChecklist>>(
+    `/products/${encodeURIComponent(id)}/publishing-checks`,
+    { signal },
+  )
+  return response.data
+}
+
+export async function saveProductDraft(id: string): Promise<Product> {
+  const response = await apiRequest<DataEnvelope<Product>>(
+    `/products/${encodeURIComponent(id)}/save-draft`,
+    { method: 'POST' },
   )
   return response.data
 }

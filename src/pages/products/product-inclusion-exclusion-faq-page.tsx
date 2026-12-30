@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils'
 import {
   PRODUCT_PACKAGE_TIERS,
   PRODUCT_PACKAGE_TIER_LABELS,
+  selectedProductPackageTiers,
   type Product,
   type ProductFaqSection,
   type ProductInclusionContent,
@@ -464,6 +465,11 @@ export function ProductInclusionExclusionFaqPage() {
     premium: tierLabel('premium'),
   }
 
+  const selectedTiers = selectedProductPackageTiers(product)
+  const effectiveTier: ProductPackageTier | undefined = selectedTiers.includes(activeTier)
+    ? activeTier
+    : selectedTiers[0]
+
   const markDirty = () => {
     setDirty(true)
     setSavedNotice(null)
@@ -677,7 +683,9 @@ export function ProductInclusionExclusionFaqPage() {
                 ? `/products/${id}/packages`
                 : step === 3
                   ? `/products/${id}/itinerary`
-                  : `/products/${id}/media`,
+                  : step === 5
+                    ? `/products/${id}/media`
+                    : `/products/${id}/publish`,
           )
         }}
       />
@@ -709,72 +717,86 @@ export function ProductInclusionExclusionFaqPage() {
               </p>
             </div>
 
-            <div
-              role="tablist"
-              aria-label="Inclusion, exclusion, and FAQ package tiers"
-              className="flex flex-wrap items-end gap-5 border-b"
-            >
-              {PRODUCT_PACKAGE_TIERS.map((tier) => {
-                const active = activeTier === tier
-                return (
-                  <button
-                    key={tier}
-                    type="button"
-                    id={`faq-tier-tab-${tier}`}
-                    role="tab"
-                    aria-selected={active}
-                    aria-controls={`faq-tier-panel-${tier}`}
-                    title={`Backend tier: ${PRODUCT_PACKAGE_TIER_LABELS[tier]}`}
-                    onClick={() => setActiveTier(tier)}
-                    disabled={saving}
-                    className={cn(
-                      'relative pb-2 text-sm transition-colors disabled:opacity-60',
-                      active
-                        ? 'font-medium text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    {tierLabels[tier]}
-                  </button>
-                )
-              })}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Viewing content for {tierLabels[activeTier]}.
-            </p>
+            {selectedTiers.length === 0 ? (
+              <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                No package tiers selected yet. Add at least one package tier on the
+                Packages step to manage inclusions, exclusions, special notes, and FAQs
+                for that tier.
+              </div>
+            ) : (
+              <>
+                <div
+                  role="tablist"
+                  aria-label="Inclusion, exclusion, and FAQ package tiers"
+                  className="flex flex-wrap items-end gap-5 border-b"
+                >
+                  {selectedTiers.map((tier) => {
+                    const active = effectiveTier === tier
+                    return (
+                      <button
+                        key={tier}
+                        type="button"
+                        id={`faq-tier-tab-${tier}`}
+                        role="tab"
+                        aria-selected={active}
+                        aria-controls={`faq-tier-panel-${tier}`}
+                        title={`Backend tier: ${PRODUCT_PACKAGE_TIER_LABELS[tier]}`}
+                        onClick={() => setActiveTier(tier)}
+                        disabled={saving}
+                        className={cn(
+                          'relative pb-2 text-sm transition-colors disabled:opacity-60',
+                          active
+                            ? 'font-medium text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary'
+                            : 'text-muted-foreground hover:text-foreground',
+                        )}
+                      >
+                        {tierLabels[tier]}
+                      </button>
+                    )
+                  })}
+                </div>
+                {effectiveTier ? (
+                  <p className="text-xs text-muted-foreground">
+                    Viewing content for {tierLabels[effectiveTier]}.
+                  </p>
+                ) : null}
+              </>
+            )}
           </CardContent>
         </Card>
 
-        <div
-          id={`faq-tier-panel-${activeTier}`}
-          role="tabpanel"
-          aria-labelledby={`faq-tier-tab-${activeTier}`}
-          className="space-y-4"
-        >
-          <InclusionSectionEditor
-            sectionKey="inclusions"
-            section={form.inclusions}
-            activeTier={activeTier}
-            tierLabels={tierLabels}
-            onChange={updateInclusions}
-            disabled={saving}
-          />
-          <InclusionSectionEditor
-            sectionKey="exclusions"
-            section={form.exclusions}
-            activeTier={activeTier}
-            tierLabels={tierLabels}
-            onChange={updateExclusions}
-            disabled={saving}
-          />
-          <FaqSectionEditor
-            faqs={form.faqs}
-            activeTier={activeTier}
-            tierLabels={tierLabels}
-            onChange={updateFaqs}
-            disabled={saving}
-          />
-        </div>
+        {selectedTiers.length > 0 && effectiveTier ? (
+          <div
+            id={`faq-tier-panel-${effectiveTier}`}
+            role="tabpanel"
+            aria-labelledby={`faq-tier-tab-${effectiveTier}`}
+            className="space-y-4"
+          >
+            <InclusionSectionEditor
+              sectionKey="inclusions"
+              section={form.inclusions}
+              activeTier={effectiveTier}
+              tierLabels={tierLabels}
+              onChange={updateInclusions}
+              disabled={saving}
+            />
+            <InclusionSectionEditor
+              sectionKey="exclusions"
+              section={form.exclusions}
+              activeTier={effectiveTier}
+              tierLabels={tierLabels}
+              onChange={updateExclusions}
+              disabled={saving}
+            />
+            <FaqSectionEditor
+              faqs={form.faqs}
+              activeTier={effectiveTier}
+              tierLabels={tierLabels}
+              onChange={updateFaqs}
+              disabled={saving}
+            />
+          </div>
+        ) : null}
 
         <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 rounded-xl border bg-background/95 p-3 shadow-sm backdrop-blur">
           <Button type="button" variant="outline" asChild>

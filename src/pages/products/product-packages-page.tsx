@@ -65,10 +65,6 @@ function validatePackagesForm(form: PackagesForm): {
 } {
   const errors: Record<string, string> = {}
   const selectedTiers = PRODUCT_PACKAGE_TIERS.filter((tier) => form[tier].enabled)
-  if (selectedTiers.length === 0) {
-    errors.packages = 'Select at least one package tier.'
-    return { errors, packages: [] }
-  }
   const packages: ProductPackage[] = []
   for (const tier of selectedTiers) {
     const displayName = form[tier].displayName.trim()
@@ -398,7 +394,9 @@ export function ProductPackagesPage() {
                 ? `/products/${id}/itinerary`
                 : step === 4
                   ? `/products/${id}/inclusion-exclusion-faq`
-                  : `/products/${id}/media`,
+                  : step === 5
+                    ? `/products/${id}/media`
+                    : `/products/${id}/publish`,
           )
         }}
       />
@@ -421,15 +419,17 @@ export function ProductPackagesPage() {
             <div>
               <h2 className="text-base font-semibold">Package Tiers</h2>
               <p className="text-sm text-muted-foreground">
-                A product must include at least one package tier. Every tier is always
-                stored as Budget, Standard, or Premium in the backend; change the website
-                display name if you want a different label on the website.
+                Select the package tiers for this product. At least one tier is required
+                before publishing. Every tier is always stored as Budget, Standard, or
+                Premium in the backend; change the website display name if you want a
+                different label on the website.
               </p>
             </div>
 
             {!hasSelectedPackages && !savedNotice ? (
               <p className="rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
-                No package tiers are configured yet. Select at least one tier below.
+                No package tiers are selected yet. You can save and continue to draft
+                the next steps, but at least one tier is required before publishing.
               </p>
             ) : null}
             {fieldErrors.packages ? (

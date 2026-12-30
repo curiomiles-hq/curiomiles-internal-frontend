@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { errorMessage } from '@/api/client'
-import { listProducts, publishProduct } from '@/api/products'
+import { listProducts } from '@/api/products'
 import { ProductOptionsDialog } from '@/components/product/product-options-dialog'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -89,9 +89,6 @@ export function ProductsPage() {
   const [productTypeFilter, setProductTypeFilter] = useState<ProductTypeFilter>('all')
   const [departureModeFilter, setDepartureModeFilter] = useState<DepartureModeFilter>('all')
   const [optionsOpen, setOptionsOpen] = useState(false)
-  const [publishingId, setPublishingId] = useState<string | null>(null)
-  const [actionError, setActionError] = useState<string | null>(null)
-  const [actionNotice, setActionNotice] = useState<string | null>(null)
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -168,27 +165,6 @@ export function ProductsPage() {
     setProductTypeFilter('all')
     setDepartureModeFilter('all')
     setPage(1)
-  }
-
-  const handlePublish = async (product: Product) => {
-    setPublishingId(product.id)
-    setActionError(null)
-    setActionNotice(null)
-    try {
-      const updated = await publishProduct(product.id)
-      if (lifecycleFilter === 'draft') {
-        setRevision((value) => value + 1)
-      } else {
-        setProducts((current) =>
-          current.map((item) => (item.id === updated.id ? updated : item)),
-        )
-      }
-      setActionNotice(`Published “${updated.title}”.`)
-    } catch (publishFailure) {
-      setActionError(errorMessage(publishFailure))
-    } finally {
-      setPublishingId(null)
-    }
   }
 
   return (
@@ -320,17 +296,6 @@ export function ProductsPage() {
         </CardContent>
       </Card>
 
-      {actionError ? (
-        <Alert variant="destructive">
-          <AlertTitle>Could not publish product</AlertTitle>
-          <AlertDescription>{actionError}</AlertDescription>
-        </Alert>
-      ) : null}
-      {actionNotice ? (
-        <Alert>
-          <AlertDescription>{actionNotice}</AlertDescription>
-        </Alert>
-      ) : null}
       {error ? (
         <Alert variant="destructive">
           <AlertTitle>Could not load products</AlertTitle>
@@ -490,15 +455,11 @@ export function ProductsPage() {
                       </Link>
                     </Button>
                     {product.lifecycle === 'draft' ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        className="flex-1"
-                        disabled={publishingId === product.id}
-                        onClick={() => handlePublish(product)}
-                      >
-                        <Send />
-                        {publishingId === product.id ? 'Publishing...' : 'Publish'}
+                      <Button asChild size="sm" className="flex-1">
+                        <Link to={`/products/${product.id}/publish`}>
+                          <Send />
+                          Publish
+                        </Link>
                       </Button>
                     ) : null}
                   </div>

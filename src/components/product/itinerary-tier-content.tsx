@@ -18,7 +18,6 @@ import { cn } from '@/lib/utils'
 import {
   PRODUCT_MEAL_OPTIONS,
   PRODUCT_MEAL_TYPES,
-  PRODUCT_PACKAGE_TIERS,
   PRODUCT_TRANSFER_MODE_OPTIONS,
   type ProductItineraryActivityItem,
   type ProductItineraryItem,
@@ -37,6 +36,7 @@ import { TransferDialog } from './itinerary-transfer-dialog'
 
 interface ItineraryTierContentEditorProps {
   tier: ProductPackageTier
+  tiers: ProductPackageTier[]
   content: ProductItineraryTierContent
   onChange: (next: ProductItineraryTierContent) => void
   tierLabels: Record<ProductPackageTier, string>
@@ -60,6 +60,7 @@ function transferModeLabel(mode: ProductItineraryTransferItem['mode']): string {
 
 export function ItineraryTierContentEditor({
   tier,
+  tiers,
   content,
   onChange,
   tierLabels,
@@ -84,7 +85,7 @@ export function ItineraryTierContentEditor({
     (item): item is ProductItineraryStayItem => item.type === 'stay',
   )
   const hasMealsItem = items.some((item) => item.type === 'meals')
-  const otherTiers = PRODUCT_PACKAGE_TIERS.filter((item) => item !== tier)
+  const otherTiers = tiers.filter((item) => item !== tier)
 
   const setItems = (nextItems: ProductItineraryItem[]) => {
     onChange({ items: nextItems })
@@ -544,32 +545,34 @@ export function ItineraryTierContentEditor({
             Note
           </Button>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {otherTiers.map((sourceTier) => (
-            <Button
-              key={`day-${sourceTier}`}
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={disabled}
-              onClick={() => onCopyDayFrom(sourceTier)}
-            >
-              Copy day from {tierLabels[sourceTier]}
-            </Button>
-          ))}
-          {otherTiers.map((sourceTier) => (
-            <Button
-              key={`all-${sourceTier}`}
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={disabled}
-              onClick={() => onCopyAllDaysFrom(sourceTier)}
-            >
-              Copy all days from {tierLabels[sourceTier]}
-            </Button>
-          ))}
-        </div>
+        {otherTiers.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {otherTiers.map((sourceTier) => (
+              <Button
+                key={`day-${sourceTier}`}
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={disabled}
+                onClick={() => onCopyDayFrom(sourceTier)}
+              >
+                Copy day from {tierLabels[sourceTier]}
+              </Button>
+            ))}
+            {otherTiers.map((sourceTier) => (
+              <Button
+                key={`all-${sourceTier}`}
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={disabled}
+                onClick={() => onCopyAllDaysFrom(sourceTier)}
+              >
+                Copy all days from {tierLabels[sourceTier]}
+              </Button>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       <StayManagerDialog

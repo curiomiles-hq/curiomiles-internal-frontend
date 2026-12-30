@@ -9,10 +9,10 @@ import {
 } from '@/pages/products/product-data'
 
 interface ProductStepperCardProps {
-  currentStep: 1 | 2 | 3 | 4 | 5
+  currentStep: 1 | 2 | 3 | 4 | 5 | 6
   productId?: string
   lifecycle: ProductLifecycle
-  onNavigate?: (step: 1 | 2 | 3 | 4 | 5) => void
+  onNavigate?: (step: 1 | 2 | 3 | 4 | 5 | 6) => void
 }
 
 const STEPS = [
@@ -21,7 +21,24 @@ const STEPS = [
   { step: 3, title: 'Itinerary' },
   { step: 4, title: 'Inclusion / Exclusion / FAQ' },
   { step: 5, title: 'Media' },
+  { step: 6, title: 'Publish' },
 ] as const
+
+function stepPath(productId: string, step: 1 | 2 | 3 | 4 | 5 | 6): string {
+  const segment =
+    step === 1
+      ? 'edit'
+      : step === 2
+        ? 'packages'
+        : step === 3
+          ? 'itinerary'
+          : step === 4
+            ? 'inclusion-exclusion-faq'
+            : step === 5
+              ? 'media'
+              : 'publish'
+  return `/products/${productId}/${segment}`
+}
 
 export function ProductStepperCard({
   currentStep,
@@ -67,19 +84,7 @@ export function ProductStepperCard({
               <li key={item.step} className="flex items-center gap-4">
                 {!isCurrent && (productId || onNavigate) ? (
                   <Link
-                    to={
-                      productId
-                        ? item.step === 1
-                          ? `/products/${productId}/edit`
-                          : item.step === 2
-                            ? `/products/${productId}/packages`
-                            : item.step === 3
-                              ? `/products/${productId}/itinerary`
-                              : item.step === 4
-                                ? `/products/${productId}/inclusion-exclusion-faq`
-                                : `/products/${productId}/media`
-                        : '#'
-                    }
+                    to={productId ? stepPath(productId, item.step) : '#'}
                     className="flex items-center gap-2.5 rounded-md hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     onClick={(event) => {
                       if (!onNavigate) return

@@ -518,6 +518,14 @@ export function ProductMediaPage() {
     await queueSave({ silent: false })
   }
 
+  const handleGoToPublish = async () => {
+    if (!id) return
+    const saved = await queueSave({ silent: false })
+    if (saved) {
+      navigate(`/products/${id}/publish`)
+    }
+  }
+
   if (loading) {
     return (
       <div className="space-y-6">
@@ -604,7 +612,9 @@ export function ProductMediaPage() {
                 ? `/products/${id}/packages`
                 : step === 3
                   ? `/products/${id}/itinerary`
-                  : `/products/${id}/inclusion-exclusion-faq`,
+                  : step === 4
+                    ? `/products/${id}/inclusion-exclusion-faq`
+                    : `/products/${id}/publish`,
           )
         }}
       />
@@ -679,8 +689,11 @@ export function ProductMediaPage() {
               Back to Inclusion / Exclusion / FAQ
             </Link>
           </Button>
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" variant="outline" disabled={saving}>
             {saving ? 'Saving...' : 'Save Media'}
+          </Button>
+          <Button type="button" onClick={() => void handleGoToPublish()} disabled={saving}>
+            {saving ? 'Saving...' : 'Next: Publish'}
           </Button>
         </div>
       </form>

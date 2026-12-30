@@ -33,9 +33,9 @@ import {
 import { cn } from '@/lib/utils'
 import {
   PRODUCT_ITINERARY_START_END_OPTIONS,
-  PRODUCT_PACKAGE_TIERS,
   PRODUCT_PACKAGE_TIER_LABELS,
   itineraryTimelinePreview,
+  selectedProductPackageTiers,
   type Product,
   type ProductItinerary,
   type ProductItineraryDay,
@@ -336,7 +336,7 @@ export function ProductItineraryPage() {
     }
   }, [id, reloadToken])
 
-  const defaultTier: ProductPackageTier = product?.packages[0]?.tier ?? 'budget'
+  const selectedTiers = selectedProductPackageTiers(product)
 
   const tierLabel = (tier: ProductPackageTier): string =>
     product?.packages.find((pkg) => pkg.tier === tier)?.displayName ||
@@ -677,7 +677,9 @@ export function ProductItineraryPage() {
                 ? `/products/${id}/packages`
                 : step === 4
                   ? `/products/${id}/inclusion-exclusion-faq`
-                  : `/products/${id}/media`,
+                  : step === 5
+                    ? `/products/${id}/media`
+                    : `/products/${id}/publish`,
           )
         }}
       />
@@ -781,7 +783,11 @@ export function ProductItineraryPage() {
               <p className="text-sm text-destructive">{fieldErrors.days}</p>
             ) : null}
             {form.days.map((day) => {
-              const activeTier = activeTiers[day.key] ?? defaultTier
+              const storedTier = activeTiers[day.key]
+              const activeTier =
+                storedTier && selectedTiers.includes(storedTier)
+                  ? storedTier
+                  : selectedTiers[0]
               const heading = dayHeading(day)
               const overnightLabel =
                 day.kind === 'day' ? 'Overnight In' : 'Journey Ends In'
@@ -902,53 +908,6 @@ export function ProductItineraryPage() {
                     </div>
 
                     <div className="space-y-3">
-                      <div
-                        role="tablist"
-                        aria-label={`${heading} tiers`}
-                        className="flex flex-wrap items-end gap-5 border-b"
-                      >
-                        {PRODUCT_PACKAGE_TIERS.map((tier) => {
-                          const active = activeTier === tier
-                          const complete = day.tiers[tier].items.length > 0
-                          return (
-                            <button
-                              key={tier}
-                              type="button"
-                              id={`tier-tab-${day.key}-${tier}`}
-                              role="tab"
-                              aria-selected={active}
-                              aria-controls={`tier-panel-${day.key}-${tier}`}
-                              title={`Backend tier: ${PRODUCT_PACKAGE_TIER_LABELS[tier]}`}
-                              onClick={() =>
-                                setActiveTiers((current) => ({
-                                  ...current,
-                                  [day.key]: tier,
-                                }))
-                              }
-                              disabled={saving}
-                              className={cn(
-                                'relative flex items-center gap-2 pb-2 text-sm transition-colors disabled:opacity-60',
-                                active
-                                  ? 'font-medium text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary'
-                                  : 'text-muted-foreground hover:text-foreground',
-                              )}
-                            >
-                              {tierLabel(tier)}
-                              <span
-                                className={cn(
-                                  'text-xs font-normal',
-                                  complete
-                                    ? 'text-teal-600 dark:text-teal-400'
-                                    : 'text-muted-foreground',
-                                )}
-                              >
-                                {complete ? 'Complete' : 'Incomplete'}
-                              </span>
-                            </button>
-                          )
-                        })}
-                      </div>
-
                       <p className="text-xs text-muted-foreground">
                         {day.kind === 'start'
                           ? 'Travelling tonight · no stay needed'
@@ -963,26 +922,84 @@ export function ProductItineraryPage() {
                               }`}
                       </p>
 
-                      <div
-                        id={`tier-panel-${day.key}-${activeTier}`}
-                        role="tabpanel"
-                        aria-labelledby={`tier-tab-${day.key}-${activeTier}`}
-                        className="space-y-3"
-                      >
-                        <ItineraryTierContentEditor
-                          tier={activeTier}
-                          content={day.tiers[activeTier]}
-                          onChange={(content) => updateDayTier(day.key, activeTier, content)}
-                          tierLabels={tierLabels}
-                          onCopyDayFrom={(sourceTier) =>
-                            copyDayFrom(day.key, activeTier, sourceTier)
-                          }
-                          onCopyAllDaysFrom={(sourceTier) =>
-                            copyAllDaysFrom(activeTier, sourceTier)
-                          }
-                          disabled={saving}
-                        />
-                      </div>
+                      {selectedTiers.length === 0 ? (
+                        <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                          No package tiers selected yet. Add at least one package tier on
+                          the Packages step to plan tier-wise stays, transfers, activities,
+                          notes, and meals.
+                        </div>
+                      ) : activeTier ? (
+                        <>
+                          <div
+                            role="tablist"
+                            aria-label={`${heading} tiers`}
+                            className="flex flex-wrap items-end gap-5 border-b"
+                          >
+                            {selectedTiers.map((tier) => {
+                              const active = activeTier === tier
+                              const complete = day.tiers[tier].items.length > 0
+                              return (
+                                <button
+                                  key={tier}
+                                  type="button"
+                                  id={`tier-tab-${day.key}-${tier}`}
+                                  role="tab"
+                                  aria-selected={active}
+                                  aria-controls={`tier-panel-${day.key}-${tier}`}
+                                  title={`Backend tier: ${PRODUCT_PACKAGE_TIER_LABELS[tier]}`}
+                                  onClick={() =>
+                                    setActiveTiers((current) => ({
+                                      ...current,
+                                      [day.key]: tier,
+                                    }))
+                                  }
+                                  disabled={saving}
+                                  className={cn(
+                                    'relative flex items-center gap-2 pb-2 text-sm transition-colors disabled:opacity-60',
+                                    active
+                                      ? 'font-medium text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary'
+                                      : 'text-muted-foreground hover:text-foreground',
+                                  )}
+                                >
+                                  {tierLabel(tier)}
+                                  <span
+                                    className={cn(
+                                      'text-xs font-normal',
+                                      complete
+                                        ? 'text-teal-600 dark:text-teal-400'
+                                        : 'text-muted-foreground',
+                                    )}
+                                  >
+                                    {complete ? 'Complete' : 'Incomplete'}
+                                  </span>
+                                </button>
+                              )
+                            })}
+                          </div>
+
+                          <div
+                            id={`tier-panel-${day.key}-${activeTier}`}
+                            role="tabpanel"
+                            aria-labelledby={`tier-tab-${day.key}-${activeTier}`}
+                            className="space-y-3"
+                          >
+                            <ItineraryTierContentEditor
+                              tier={activeTier}
+                              tiers={selectedTiers}
+                              content={day.tiers[activeTier]}
+                              onChange={(content) => updateDayTier(day.key, activeTier, content)}
+                              tierLabels={tierLabels}
+                              onCopyDayFrom={(sourceTier) =>
+                                copyDayFrom(day.key, activeTier, sourceTier)
+                              }
+                              onCopyAllDaysFrom={(sourceTier) =>
+                                copyAllDaysFrom(activeTier, sourceTier)
+                              }
+                              disabled={saving}
+                            />
+                          </div>
+                        </>
+                      ) : null}
                     </div>
                   </CardContent>
                 </Card>

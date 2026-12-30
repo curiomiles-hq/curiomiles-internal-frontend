@@ -379,6 +379,30 @@ export interface ProductMediaPayload {
   mobile: ProductMediaViewportPayload
 }
 
+export function selectedProductPackageTiers(
+  product: Pick<Product, 'packages'> | null | undefined,
+): ProductPackageTier[] {
+  const selected = new Set((product?.packages ?? []).map((pkg) => pkg.tier))
+  return PRODUCT_PACKAGE_TIERS.filter((tier) => selected.has(tier))
+}
+
+export type ProductPublishingCheckStep = 1 | 2 | 3 | 4 | 5
+
+export interface ProductPublishingCheck {
+  key: string
+  label: string
+  step: ProductPublishingCheckStep
+  passed: boolean
+  message: string
+}
+
+export interface ProductPublishingChecklist {
+  ready: boolean
+  passed: number
+  total: number
+  checks: ProductPublishingCheck[]
+}
+
 export interface Product {
   id: string
   title: string

@@ -175,8 +175,8 @@ components.json              # shadcn/ui configuration
 - **Product** — `/products` (gated by `product.manage`; includes Add a
   Product at `/products/new`, Edit at `/products/:id/edit`, Packages at
   `/products/:id/packages`, Itinerary at `/products/:id/itinerary`,
-  Inclusion / Exclusion / FAQ at `/products/:id/inclusion-exclusion-faq`, and
-  Media at `/products/:id/media`).
+  Inclusion / Exclusion / FAQ at `/products/:id/inclusion-exclusion-faq`,
+  Media at `/products/:id/media`, and Publish at `/products/:id/publish`).
 - **Media** — `/media` (gated by `media.manage`).
 - **Access Control** links (each filtered by permission):
   - Departments — `/access/departments`
@@ -327,8 +327,9 @@ components.json              # shadcn/ui configuration
   type, departure mode, operator, visibility, women-only badge, destinations
   (primary highlighted), age/group ranges, audiences, themes, event, start/end
   points, and timestamps. **Manage options** opens the shared audience/theme
-  dialog; **Add a Product** opens the stepper; draft cards have **Publish**;
-  **Edit** reopens step 1 prefilled, and **Packages** opens step 2. Cards show
+  dialog; **Add a Product** opens the stepper; draft cards have **Publish**
+  (opens the Step 6 Publishing Checks screen); **Edit** reopens step 1
+  prefilled, and **Packages** opens step 2. Cards show
   configured package labels (with canonical mapping when renamed).
 - The stepper (`/products/new`, `/products/:id/edit`) starts with **Step 1:
   Product Details** plus **Search & Sharing**:
@@ -359,20 +360,23 @@ components.json              # shadcn/ui configuration
     use **Add Category** (plus refresh/link to Supply Options when permitted).
   - Stepper footer has **Save product** / **Save changes** plus **Next:
     Packages**, which saves Step 1 and continues to Step 2; the header stepper
-    shows all five steps (Product Details → Packages → Itinerary → Inclusion /
-    Exclusion / FAQ → Media), with later steps clickable once the product exists.
+    shows all six steps (Product Details → Packages → Itinerary → Inclusion /
+    Exclusion / FAQ → Media → Publish), with later steps clickable once the
+    product exists. **Review & Publish** in the Step 1 header saves and opens
+    Step 6.
   - **Step 2: Packages** (`/products/:id/packages`) manages the product's
     package tiers. Budget, Standard, and Premium are shown as selectable
     checkbox cards with a persistent **Backend tier** badge; selecting a tier
     reveals its required **Website display name** input (defaulting to the
     canonical label and editable to any 1–60 char label while the backend tier
     always stays `budget`/`standard`/`premium`). No tier is preselected; saving
-    requires at least one selected tier and non-blank display names. Saving
-    calls `PUT /api/v1/products/:id/packages` and returns tiers in canonical
-    order. Product cards show the configured package labels with canonical
-    mapping and include a **Packages** action; publishing is rejected until at
-    least one tier is saved. Step 2 offers **Next: Itinerary** (saves packages
-    and continues).
+    allows zero selected tiers as a draft and only selected tiers require
+    non-blank display names. Saving calls `PUT /api/v1/products/:id/packages`
+    and returns tiers in canonical order. Product cards show the configured
+    package labels with canonical mapping and include a **Packages** action;
+    publishing is rejected until at least one tier is saved. Step 2 offers
+    **Next: Itinerary** (saves packages and continues even with no tier
+    selected).
   - **Step 3: Itinerary** (`/products/:id/itinerary`) builds one shared
     day-wise itinerary used across tiers. First choose **How does this trip
     start and end?** (Starts on Day 1; Starts on Day 1 with an end day; Starts
@@ -380,9 +384,11 @@ components.json              # shadcn/ui configuration
     journey) and the number of numbered days; the shared skeleton generates
     Start Day / End Day entries where selected. Each day card has Day Title,
     an overnight field labelled **Overnight In** for numbered days or
-    **Journey Ends In** for Start Day / End Day, Description, and tabs for the
-    product's package tiers (defaulting to Budget/Standard/Premium labels, or
-    their website display names, while the backend tier stays canonical).
+    **Journey Ends In** for Start Day / End Day, Description, and tabs only for
+    the package tiers selected in Step 2 (using website display names while the
+    backend tier stays canonical). If no tiers are selected, day-wise tier
+    editing is hidden with a prompt to add a tier on Step 2 while shared day
+    fields remain editable.
     **Overnight In** (numbered days) / **Journey Ends In** (Start Day / End
     Day) is a destination dropdown listing only the destinations selected on
     the product's Product Details screen.
@@ -406,14 +412,15 @@ components.json              # shadcn/ui configuration
     destinations, and all item types reorder together.
   - Copy controls on each tier: **Copy day from [other tier]** and **Copy all
     days from [other tier]** copy that tier's item content into the current
-    tier/day or across all days. **Save itinerary** calls
+    tier/day or across all days; these only list other selected package tiers. **Save itinerary** calls
     `PUT /api/v1/products/:id/itinerary`, preserving unified item order per
     day and tier, and **Next: Inclusion / Exclusion / FAQ** saves and continues.
   - **Step 4: Inclusion / Exclusion / FAQ**
-    (`/products/:id/inclusion-exclusion-faq`) has package tier tabs using the
-    website display names (canonical Budget/Standard/Premium in the backend)
-    and three sections: **Inclusions**, **Exclusions**, and **Frequently Asked
-    Questions**. Inclusions and Exclusions each provide a **Same inclusions /
+    (`/products/:id/inclusion-exclusion-faq`) has tier tabs only for the
+    package tiers selected in Step 2 using the website display names (canonical
+    Budget/Standard/Premium in the backend), or a prompt to select a tier when
+    none are selected, and three sections: **Inclusions**, **Exclusions**, and
+    **Frequently Asked Questions**. Inclusions and Exclusions each provide a **Same inclusions /
     exclusions for all packages** toggle plus an ordered entries list
     (**Add Inclusion/Exclusion**, inline edit dialog, up/down reorder, remove)
     and an ordered **Special Notes** list with heading + summary (**Add Special
@@ -438,7 +445,18 @@ components.json              # shadcn/ui configuration
     upload support) for a **Single video cover**; video can be replaced or
     cleared. At least one Desktop image, one Mobile image, and a cover for
     each viewport are required before saving; **Save Media** calls
-    `PUT /api/v1/products/:id/media`.
+    `PUT /api/v1/products/:id/media`, and **Next: Publish** saves and continues
+    to Step 6.
+  - **Step 6: Publish** (`/products/:id/publish`) shows **Publishing Checks**
+    loaded from `GET /api/v1/products/:id/publishing-checks`: an overall
+    progress summary plus per-step cards (Product Details, Packages, Itinerary,
+    Inclusion / Exclusion / FAQ, Media) with Complete/Missing check rows and
+    **Open Step N** links. **Refresh** reloads the product and checks. The
+    footer has exactly two actions: **Save Draft** (`POST
+    /api/v1/products/:id/save-draft`, keeps lifecycle draft and shows a
+    confirmation) and **Publish** (`POST /api/v1/products/:id/publish`, disabled
+    until all 10 checks pass). After publishing, both actions lock and the
+    Published state is shown on reload.
   - **Draft persistence & autosave**: Step 1 creates/updates the Draft product
     in MongoDB when saving or continuing (including clicking Step 2 from a
     valid new product); each step autosaves valid changes with a debounce

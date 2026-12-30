@@ -17,7 +17,6 @@ import {
   getProduct,
   listProductAudiences,
   listProductThemes,
-  publishProduct,
   updateProduct,
 } from '@/api/products'
 import { listSupplyOptions } from '@/api/supply-options'
@@ -430,7 +429,6 @@ export function ProductStepperPage() {
   const [savedNotice, setSavedNotice] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [publishing, setPublishing] = useState(false)
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [saveState, setSaveState] = useState<DraftSaveState>('idle')
@@ -749,7 +747,7 @@ export function ProductStepperPage() {
     await queueSave({ silent: false })
   }
 
-  const handleGoToStep = async (step: 2 | 3 | 4 | 5) => {
+  const handleGoToStep = async (step: 2 | 3 | 4 | 5 | 6) => {
     pendingNoticeRef.current = null
     const saved = await queueSave({ silent: false })
     if (saved) {
@@ -760,32 +758,15 @@ export function ProductStepperPage() {
             ? 'itinerary'
             : step === 4
               ? 'inclusion-exclusion-faq'
-              : 'media'
+              : step === 5
+                ? 'media'
+                : 'publish'
       navigate(`/products/${saved.id}/${pathSegment}`)
     }
   }
 
   const handleGoToPackages = async () => {
     await handleGoToStep(2)
-  }
-
-  const handlePublish = async () => {
-    if (!product || !id) return
-    setActionError(null)
-    setSavedNotice(null)
-    const saved = await queueSave({ silent: false })
-    if (!saved) return
-    setPublishing(true)
-    try {
-      const updated = await publishProduct(saved.id)
-      setProduct(updated)
-      setLifecycle(updated.lifecycle)
-      setSavedNotice('Product published.')
-    } catch (publishFailure) {
-      setActionError(errorMessage(publishFailure))
-    } finally {
-      setPublishing(false)
-    }
   }
 
   const departureMode = form.productType
@@ -853,11 +834,11 @@ export function ProductStepperPage() {
             <Button
               type="button"
               variant="outline"
-              onClick={handlePublish}
-              disabled={publishing || saving}
+              onClick={() => void handleGoToStep(6)}
+              disabled={saving}
             >
               <Send />
-              {publishing ? 'Publishing...' : 'Publish product'}
+              Review &amp; Publish
             </Button>
           ) : null}
         </div>
@@ -880,7 +861,9 @@ export function ProductStepperPage() {
                 ? `/products/${id}/itinerary`
                 : step === 4
                   ? `/products/${id}/inclusion-exclusion-faq`
-                  : `/products/${id}/media`,
+                  : step === 5
+                    ? `/products/${id}/media`
+                    : `/products/${id}/publish`,
           )
         }}
       />
@@ -1722,13 +1705,13 @@ export function ProductStepperPage() {
               Cancel
             </Link>
           </Button>
-          <Button type="submit" variant="outline" disabled={saving || publishing}>
+          <Button type="submit" variant="outline" disabled={saving}>
             {saving ? 'Saving...' : isEdit ? 'Save changes' : 'Save product'}
           </Button>
           <Button
             type="button"
             onClick={handleGoToPackages}
-            disabled={saving || publishing}
+            disabled={saving}
           >
             {saving ? 'Saving...' : 'Next: Packages'}
           </Button>
