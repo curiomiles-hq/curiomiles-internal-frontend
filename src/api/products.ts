@@ -3,6 +3,7 @@ import type {
   ProductListMeta,
   ProductListParams,
   ProductOption,
+  ProductPackage,
   ProductPayload,
 } from '@/pages/products/product-data'
 import { apiRequest } from './client'
@@ -73,6 +74,17 @@ export async function updateProduct(
   const response = await apiRequest<DataEnvelope<Product>>(
     `/products/${encodeURIComponent(id)}`,
     { method: 'PATCH', body: payload },
+  )
+  return response.data
+}
+
+export async function updateProductPackages(
+  id: string,
+  packages: ProductPackage[],
+): Promise<Product> {
+  const response = await apiRequest<DataEnvelope<Product>>(
+    `/products/${encodeURIComponent(id)}/packages`,
+    { method: 'PUT', body: { packages } },
   )
   return response.data
 }

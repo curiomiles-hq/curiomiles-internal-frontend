@@ -1,4 +1,4 @@
-import { Pencil, Plus, RefreshCw, Search, Send, Settings2 } from 'lucide-react'
+import { Layers, Pencil, Plus, RefreshCw, Search, Send, Settings2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -22,6 +22,7 @@ import {
   DEPARTURE_MODE_LABELS,
   LIFECYCLE_LABELS,
   OPERATED_BY_LABELS,
+  PRODUCT_PACKAGE_TIER_LABELS,
   PRODUCT_TYPE_LABELS,
   VISIBILITY_LABELS,
   formatProductDate,
@@ -57,6 +58,16 @@ function destinationSummary(product: Product): { short: string; full: string } {
     } more`,
     full,
   }
+}
+
+function packageSummary(product: Product): string {
+  if (product.packages.length === 0) return 'Not configured'
+  return product.packages
+    .map((pkg) => {
+      const canonical = PRODUCT_PACKAGE_TIER_LABELS[pkg.tier]
+      return pkg.displayName === canonical ? canonical : `${pkg.displayName} (${canonical})`
+    })
+    .join(', ')
 }
 
 function joinNames(items: Array<{ name: string }>): string {
@@ -450,6 +461,12 @@ export function ProductsPage() {
                         {product.startPoint || '—'} → {product.endPoint || '—'}
                       </dd>
                     </div>
+                    <div className="col-span-2 min-w-0">
+                      <dt className="text-muted-foreground">Packages</dt>
+                      <dd className="truncate" title={packageSummary(product)}>
+                        {packageSummary(product)}
+                      </dd>
+                    </div>
                   </dl>
 
                   <p className="mt-auto text-[11px] text-muted-foreground">
@@ -464,6 +481,12 @@ export function ProductsPage() {
                       <Link to={`/products/${product.id}/edit`}>
                         <Pencil />
                         Edit
+                      </Link>
+                    </Button>
+                    <Button asChild variant="outline" size="sm" className="flex-1">
+                      <Link to={`/products/${product.id}/packages`}>
+                        <Layers />
+                        Packages
                       </Link>
                     </Button>
                     {product.lifecycle === 'draft' ? (

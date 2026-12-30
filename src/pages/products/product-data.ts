@@ -2,6 +2,20 @@ export const PRODUCT_URL_PREFIX = 'curiomiles.com/trip/'
 
 export const DEFAULT_VIBE_TITLE = 'Is this trip for me?'
 
+export const PRODUCT_PACKAGE_TIERS = ['budget', 'standard', 'premium'] as const
+export type ProductPackageTier = (typeof PRODUCT_PACKAGE_TIERS)[number]
+
+export const PRODUCT_PACKAGE_TIER_LABELS: Record<ProductPackageTier, string> = {
+  budget: 'Budget',
+  standard: 'Standard',
+  premium: 'Premium',
+}
+
+export interface ProductPackage {
+  tier: ProductPackageTier
+  displayName: string
+}
+
 export const PRODUCT_OPERATED_BY = ['in_house', 'partner', 'dmc'] as const
 export type ProductOperatedBy = (typeof PRODUCT_OPERATED_BY)[number]
 
@@ -119,6 +133,7 @@ export interface Product {
   metaTitle: string
   metaDescription: string
   vibeTitle: string
+  packages: ProductPackage[]
   activityRatings: ProductActivityRating[]
   createdBy: string
   updatedBy: string

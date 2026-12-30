@@ -28,6 +28,7 @@ import {
 } from '@/components/product/destination-multi-picker'
 import { EventActivityPicker } from '@/components/product/event-activity-picker'
 import { ProductOptionsDialog } from '@/components/product/product-options-dialog'
+import { ProductStepperCard } from '@/components/product/product-stepper-card'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -513,15 +514,14 @@ export function ProductStepperPage() {
     setThemes(nextThemes)
   }
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const saveProduct = async (): Promise<Product | null> => {
     setActionError(null)
     setSavedNotice(null)
     const errors = validateForm(form)
     setFieldErrors(errors)
     if (Object.keys(errors).length > 0) {
       setFormError('Please fix the highlighted fields before saving.')
-      return
+      return null
     }
     setFormError(null)
     setSaving(true)
@@ -537,6 +537,7 @@ export function ProductStepperPage() {
       if (!id) {
         navigate(`/products/${saved.id}/edit`, { replace: true })
       }
+      return saved
     } catch (saveFailure) {
       if (saveFailure instanceof ApiError) {
         const field = SERVER_ERROR_FIELDS[saveFailure.code]
@@ -545,8 +546,21 @@ export function ProductStepperPage() {
         }
       }
       setFormError(errorMessage(saveFailure))
+      return null
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    await saveProduct()
+  }
+
+  const handleGoToPackages = async () => {
+    const saved = await saveProduct()
+    if (saved) {
+      navigate(`/products/${saved.id}/packages`)
     }
   }
 
@@ -633,27 +647,11 @@ export function ProductStepperPage() {
         ) : null}
       </div>
 
-      <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
-          <ol className="flex items-center gap-3" aria-label="Product creation steps">
-            <li className="flex items-center gap-2.5">
-              <span className="grid size-7 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-                1
-              </span>
-              <div>
-                <p className="text-xs text-muted-foreground">Step 1</p>
-                <p className="text-sm font-medium">Product Details</p>
-              </div>
-            </li>
-          </ol>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">Lifecycle</span>
-            <Badge variant={lifecycle === 'published' ? 'default' : 'secondary'}>
-              {LIFECYCLE_LABELS[lifecycle]}
-            </Badge>
-          </div>
-        </CardContent>
-      </Card>
+      <ProductStepperCard
+        currentStep={1}
+        productId={id ?? product?.id}
+        lifecycle={lifecycle}
+      />
 
       {referenceError ? (
         <Alert variant="destructive">
@@ -1484,8 +1482,15 @@ export function ProductStepperPage() {
           <Button type="button" variant="outline" asChild>
             <Link to="/products">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={saving || publishing}>
+          <Button type="submit" variant="outline" disabled={saving || publishing}>
             {saving ? 'Saving...' : isEdit ? 'Save changes' : 'Save product'}
+          </Button>
+          <Button
+            type="button"
+            onClick={handleGoToPackages}
+            disabled={saving || publishing}
+          >
+            {saving ? 'Saving...' : 'Next: Packages'}
           </Button>
         </div>
       </form>

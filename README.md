@@ -173,7 +173,8 @@ components.json              # shadcn/ui configuration
   - Activities — `/supply/activities`
   - Supply Options — `/supply/options`
 - **Product** — `/products` (gated by `product.manage`; includes Add a
-  Product at `/products/new` and Edit at `/products/:id/edit`).
+  Product at `/products/new`, Edit at `/products/:id/edit`, and Packages at
+  `/products/:id/packages`).
 - **Media** — `/media` (gated by `media.manage`).
 - **Access Control** links (each filtered by permission):
   - Departments — `/access/departments`
@@ -325,7 +326,8 @@ components.json              # shadcn/ui configuration
   (primary highlighted), age/group ranges, audiences, themes, event, start/end
   points, and timestamps. **Manage options** opens the shared audience/theme
   dialog; **Add a Product** opens the stepper; draft cards have **Publish**;
-  **Edit** reopens the stepper prefilled.
+  **Edit** reopens step 1 prefilled, and **Packages** opens step 2. Cards show
+  configured package labels (with canonical mapping when renamed).
 - The stepper (`/products/new`, `/products/:id/edit`) starts with **Step 1:
   Product Details** plus **Search & Sharing**:
   - Title and slug (auto-generated from title until edited, displayed as
@@ -353,6 +355,21 @@ components.json              # shadcn/ui configuration
     category rating rows sit directly inside the same section — select a
     category from Supply Options `activity_category`, rate it 1–5 stars, and
     use **Add Category** (plus refresh/link to Supply Options when permitted).
+  - Stepper footer has **Save product** / **Save changes** plus **Next:
+    Packages**, which saves Step 1 and continues to Step 2; the header stepper
+    shows Step 1 Product Details and Step 2 Packages (Step 2 becomes clickable
+    once the product exists).
+  - **Step 2: Packages** (`/products/:id/packages`) manages the product's
+    package tiers. Budget, Standard, and Premium are shown as selectable
+    checkbox cards with a persistent **Backend tier** badge; selecting a tier
+    reveals its required **Website display name** input (defaulting to the
+    canonical label and editable to any 1–60 char label while the backend tier
+    always stays `budget`/`standard`/`premium`). No tier is preselected; saving
+    requires at least one selected tier and non-blank display names. Saving
+    calls `PUT /api/v1/products/:id/packages` and returns tiers in canonical
+    order. Product cards show the configured package labels with canonical
+    mapping and include a **Packages** action; publishing is rejected until at
+    least one tier is saved.
   - Creating saves a Draft (then switches to the edit URL); editing saves while
     preserving Published lifecycle; once saved as Draft, **Publish product**
     moves it to Published. Client and server validation are surfaced inline and
