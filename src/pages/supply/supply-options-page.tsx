@@ -1,5 +1,6 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
 import { errorMessage } from '@/api/client'
 import { createSupplyOption, listSupplyOptions } from '@/api/supply-options'
@@ -40,8 +41,16 @@ function updateGroup(
 }
 
 export function SupplyOptionsPage() {
+  const [searchParams] = useSearchParams()
+  const requestedCategory = searchParams.get('category')
+  const initialCategory = SUPPLY_OPTION_TABS.some(
+    (tab) => tab.category === requestedCategory,
+  )
+    ? (requestedCategory as SupplyOptionCategory)
+    : 'stay_type'
   const [groups, setGroups] = useState<SupplyOptionsGroups | null>(null)
-  const [activeCategory, setActiveCategory] = useState<SupplyOptionCategory>('stay_type')
+  const [activeCategory, setActiveCategory] =
+    useState<SupplyOptionCategory>(initialCategory)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [reloadToken, setReloadToken] = useState(0)

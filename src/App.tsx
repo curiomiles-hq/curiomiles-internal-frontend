@@ -18,6 +18,14 @@ import { MyDestinationsPage } from '@/pages/destination/my-destinations-page'
 import { DestinationOverviewPage } from '@/pages/destination/overview-page'
 import { DestinationPlacesPage } from '@/pages/destination/places-page'
 import { MediaPage } from '@/pages/media/media-page'
+import { ProductInclusionExclusionFaqPage } from '@/pages/products/product-inclusion-exclusion-faq-page'
+import { ProductItineraryPage } from '@/pages/products/product-itinerary-page'
+import { ProductMediaPage } from '@/pages/products/product-media-page'
+import { ProductPublishPage } from '@/pages/products/product-publish-page'
+import { ProductPackagesPage } from '@/pages/products/product-packages-page'
+import { ProductStepperPage } from '@/pages/products/product-stepper-page'
+import { ProductViewPage } from '@/pages/products/product-view-page'
+import { ProductsPage } from '@/pages/products/products-page'
 import { ActivitiesPage } from '@/pages/supply/activities-page'
 import { StaysPage } from '@/pages/supply/stays-page'
 import { SupplyOptionsPage } from '@/pages/supply/supply-options-page'
@@ -124,6 +132,78 @@ export default function App() {
             element={
               <RequirePermission permission="media.manage">
                 <MediaPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="products"
+            element={
+              <RequirePermission permission="product.manage">
+                <ProductsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="products/new"
+            element={
+              <RequirePermission permission="product.manage">
+                <ProductStepperPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="products/:id/view"
+            element={
+              <RequirePermission permission="product.manage">
+                <ProductViewPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="products/:id/edit"
+            element={
+              <RequirePermission permission="product.manage">
+                <ProductStepperPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="products/:id/packages"
+            element={
+              <RequirePermission permission="product.manage">
+                <ProductPackagesPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="products/:id/itinerary"
+            element={
+              <RequirePermission permission="product.manage">
+                <ProductItineraryPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="products/:id/inclusion-exclusion-faq"
+            element={
+              <RequirePermission permission="product.manage">
+                <ProductInclusionExclusionFaqPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="products/:id/media"
+            element={
+              <RequirePermission permission="product.manage">
+                <ProductMediaPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="products/:id/publish"
+            element={
+              <RequirePermission permission="product.manage">
+                <ProductPublishPage />
               </RequirePermission>
             }
           />
